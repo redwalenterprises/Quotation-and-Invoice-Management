@@ -215,6 +215,14 @@ async function handleShare() {
           </table>
         </div>
 
+        {/* Description / Notes (agar bhari ho to) */}
+        {invoice.description && invoice.description.trim() && (
+          <div style={{ margin: '10px 0', fontSize: '12px', lineHeight: '1.5', color: '#374151' }}>
+            <span className="party-label">Description:</span>
+            <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap' }}>{invoice.description}</p>
+          </div>
+        )}
+
         {/* Footer & Calculation Section */}
         <div className="invoice-footer">
           <div className="amount-words">
