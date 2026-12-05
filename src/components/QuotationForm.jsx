@@ -13,9 +13,10 @@ function emptyRow() {
   };
 }
 
-export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', editingId = null, readOnly = false }) {
+export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', editingId = null, convertFromId = null, readOnly = false }) {
   // === Async Data States ===
   const [savedItems, setSavedItems] = useState([]);
+  const [itemSuggestions, setItemSuggestions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -26,6 +27,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [stateOfSupply, setStateOfSupply] = useState('');
   const [refNo, setRefNo] = useState('');
+  const [autoInvoiceNo, setAutoInvoiceNo] = useState(null);
   const [rows, setRows] = useState([emptyRow(), emptyRow()]);
   const [showTerms, setShowTerms] = useState(true);
   const [terms, setTerms] = useState(
@@ -65,12 +67,25 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
     async function loadData() {
       try {
         setLoading(true);
-        const [items, quotations] = await Promise.all([
+        const [items, quotations, invoices] = await Promise.all([
           Store.getItems(),
-          Store.getQuotations()
+          Store.getQuotations(),
+          Store.getInvoices()
         ]);
 
         setSavedItems(items || []);
+
+        // Items table + purane sales/estimates ke saare item names (duplicate hata ke)
+        const seen = new Map();
+        [
+          ...(items || []).map(i => i.name),
+          ...(invoices || []).flatMap(inv => (inv.items || []).map(r => r.item)),
+          ...(quotations || []).flatMap(q => (q.items || []).map(r => r.item)),
+        ].forEach(n => {
+          const name = String(n || '').trim();
+          if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name);
+        });
+        setItemSuggestions([...seen.values()].sort((a, b) => a.localeCompare(b)));
 
         if (editingId) {
           const existing = mode === 'invoice'
@@ -106,7 +121,29 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
           }
         } else {
           if (mode === 'invoice') {
-            setRefNo('');
+            const next = await Store.getNextInvoiceNo();
+            setRefNo(next);
+            setAutoInvoiceNo(next);
+
+            // Estimate se convert ho raha hai to uska data bhar do
+            if (convertFromId) {
+              const q = await Store.getQuotation(convertFromId);
+              if (q) {
+                setPartyName(q.partyName || '');
+                setPhoneNo(q.partyPhone || '');
+                setStateOfSupply(q.stateOfSupply || '');
+                setTerms(q.terms || '');
+                setDescription(q.description || '');
+                setShowTerms(Boolean(q.terms));
+                setShowDescription(Boolean(q.description));
+                const qRows = q.items && q.items.length > 0 ? q.items : [emptyRow(), emptyRow()];
+                setRows(qRows);
+                const itemsSum = qRows.reduce((sum, r) => sum + rowCalc(r).amount, 0);
+                const ro = Number(q.total) - itemsSum;
+                setRoundOffInput(Number.isFinite(ro) && Math.abs(ro) >= 0.005 ? ro.toFixed(2) : '');
+                setRecordReceived(true); // Received box pehle se ON
+              }
+            }
           } else {
             const maxQuo = quotations.reduce((m, q) => Math.max(m, Number(q.refNo) || 0), 0);
             setRefNo(maxQuo + 1);
@@ -119,7 +156,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
       }
     }
     loadData();
-  }, [mode, editingId]);
+  }, [mode, editingId, convertFromId]);
 
   // === Original Logic & Calculations ===
   function updateRow(index, field, value) {
@@ -203,7 +240,17 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
           : receivedValue > 0
             ? 'Partial'
             : 'Unpaid';
-        saved = await Store.saveInvoice({ ...data, invoiceNo: refNo });
+        // Agar user ne auto number ko haath nahi lagaya, to save ke waqt dobara latest number le lo
+        // (taaki dusre device pe abhi bani sale se number na takraye)
+        const invoiceNo = (!isEditing && Number(refNo) === autoInvoiceNo)
+          ? await Store.getNextInvoiceNo()
+          : refNo;
+        saved = await Store.saveInvoice({
+          ...data,
+          invoiceNo,
+          ...(convertFromId ? { quotationId: convertFromId } : {}),
+        });
+        if (convertFromId) await Store.markQuotationConverted(convertFromId);
       } else {
         saved = await Store.saveQuotation({ ...data, refNo });
       }
@@ -350,7 +397,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
           <button className="btn-primary-half red-btn" onClick={() => handleMobileSaveItem(false)}>Save</button>
         </div>
         <datalist id="saved-items-list">
-          {savedItems.map(si => <option key={si.id} value={si.name} />)}
+          {itemSuggestions.map(n => <option key={n} value={n} />)}
         </datalist>
       </div>
     );
@@ -363,6 +410,23 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
     <div className="page">
       {/* DESKTOP TOP BAR */}
       <div className="billing-top-bar">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={saving}
+          title="Back"
+          style={{
+            border: 'none',
+            background: 'transparent',
+            cursor: 'pointer',
+            fontSize: '22px',
+            lineHeight: 1,
+            padding: '4px 10px 4px 0',
+            color: '#374151',
+          }}
+        >
+          ←
+        </button>
         <h2 className="billing-title">
           {readOnly ? `View ${entityLabel}` : isEditing ? `Edit ${entityLabel}` : entityLabel}
         </h2>
@@ -685,7 +749,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
         </div>
 
         <datalist id="saved-items-list">
-          {savedItems.map(si => <option key={si.id} value={si.name} />)}
+          {itemSuggestions.map(n => <option key={n} value={n} />)}
         </datalist>
       </div>
     </div>

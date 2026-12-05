@@ -43,7 +43,10 @@ const COLUMNS = [
 function getMonthRange(type) {
   const today = new Date();
   let from, to;
-  if (type === 'Last Month') {
+  if (type === 'Today') {
+    from = today;
+    to = today;
+  } else if (type === 'Last Month') {
     from = new Date(today.getFullYear(), today.getMonth() - 1, 1);
     to = new Date(today.getFullYear(), today.getMonth(), 0);
   } else if (type === 'This Year') {
@@ -300,6 +303,7 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
           value={dateRangeType}
           onChange={(e) => handleDateRangeTypeChange(e.target.value)}
         >
+          <option>Today</option>
           <option>This Month</option>
           <option>Last Month</option>
           <option>This Year</option>

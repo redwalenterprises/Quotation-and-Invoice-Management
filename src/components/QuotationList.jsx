@@ -9,7 +9,10 @@ function formatCurrency(n) {
 function getMonthRange(type) {
   const today = new Date();
   let from, to;
-  if (type === 'Last Month') {
+  if (type === 'Today') {
+    from = today;
+    to = today;
+  } else if (type === 'Last Month') {
     from = new Date(today.getFullYear(), today.getMonth() - 1, 1);
     to = new Date(today.getFullYear(), today.getMonth(), 0);
   } else if (type === 'This Year') {
@@ -66,16 +69,10 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
     setLoading(false);
   }
 
-  async function handleConvert(id, e) {
+  function handleConvert(id, e) {
     e.stopPropagation();
     if (readOnly || !canConvert) return;
-    try {
-      await Store.convertToInvoice(id);
-      await loadData();
-      onConvert?.(id);
-    } catch (err) {
-      alert('Could not convert to invoice: ' + (err?.message || 'Unknown error'));
-    }
+    onConvert?.(id);
   }
 
   async function handleCancel(id, e) {
@@ -253,6 +250,7 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
           value={dateRangeType}
           onChange={(e) => handleDateRangeTypeChange(e.target.value)}
         >
+          <option>Today</option>
           <option>This Month</option>
           <option>Last Month</option>
           <option>This Year</option>

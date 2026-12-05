@@ -24,11 +24,11 @@ export default function App() {
   const [session, setSession] = useState(undefined); 
   const [activeNav, setActiveNav] = useState('quotation');
   const [view, setView] = useState('list');
-  // FIX 1: Sirf ID nahi, pura fresh data save karenge ab hum yahan
   const [printInvoiceData, setPrintInvoiceData] = useState(null); 
   const [printQuotationData, setPrintQuotationData] = useState(null);
   const [editingId, setEditingId] = useState(null); 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [convertFromId, setConvertFromId] = useState(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -46,6 +46,7 @@ export default function App() {
     setActiveNav(key);
     setView('list');
     setEditingId(null);
+    setConvertFromId(null);
     setSidebarOpen(false); 
   }
 
@@ -92,7 +93,12 @@ export default function App() {
           }}
           onCreateNew={() => { setEditingId(null); setView('form'); }}
           onEdit={(id) => { setEditingId(id); setView('form'); }}
-          onConvert={() => goToNav('invoice')}
+          onConvert={(id) => {
+            setActiveNav('invoice');
+            setEditingId(null);
+            setConvertFromId(id);
+            setView('form');
+          }}
         />
       );
     }
@@ -103,9 +109,18 @@ export default function App() {
           <QuotationForm
             mode="invoice"
             editingId={editingId}
+            convertFromId={convertFromId}
             readOnly={readOnly}
-            onCancel={() => { setView('list'); setEditingId(null); }}
-            onSaved={() => { setView('list'); setEditingId(null); }}
+            onCancel={() => {
+              if (convertFromId) { goToNav('quotation'); return; }
+              setView('list'); setEditingId(null);
+            }}
+            onSaved={(saved) => {
+              setEditingId(null);
+              setConvertFromId(null);
+              if (saved) { setPrintInvoiceData(saved); setView('print'); }
+              else { setView('list'); }
+            }}
           />
         );
       }

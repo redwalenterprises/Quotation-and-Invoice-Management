@@ -114,6 +114,22 @@ export const Store = {
     }
   },
 
+  // Estimate ko Converted mark karta hai (invoice save hone ke baad call hoga)
+  async markQuotationConverted(id) {
+    const { data: existing } = await supabase
+      .from('quotations')
+      .select('data')
+      .eq('id', id)
+      .maybeSingle();
+    if (!existing) return;
+    const updated = { ...existing.data, status: 'Converted' };
+    const { error } = await supabase
+      .from('quotations')
+      .update({ status: 'Converted', data: updated })
+      .eq('id', id);
+    if (error) throw error;
+  },
+
   async convertToInvoice(quotationId) {
     const { data: qRow } = await supabase
       .from('quotations')
@@ -194,6 +210,18 @@ export const Store = {
       .maybeSingle();
     if (error || !data) return null;
     return data.data;
+  },
+
+    // Next invoice number = highest existing invoice_no + 1
+  async getNextInvoiceNo() {
+    const { data, error } = await supabase
+      .from('invoices')
+      .select('invoice_no')
+      .order('invoice_no', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return (Number(data?.invoice_no) || 0) + 1;
   },
 
   async saveInvoice(invoice) {
