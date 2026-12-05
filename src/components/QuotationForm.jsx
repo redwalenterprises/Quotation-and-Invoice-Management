@@ -497,15 +497,28 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
         {/* DESKTOP ZERO-GAP SPREADSHEET TABLE */}
         <div className="desktop-table-wrapper">
           <table className="spreadsheet-grid-table">
+            <colgroup>
+              <col style={{ width: '30px' }} />   {/* # */}
+              <col />                             {/* ITEM (bachi hui jagah yahi lega) */}
+              <col style={{ width: '180px' }} />  {/* ITEM DESCRIPTION */}
+              <col style={{ width: '70px' }} />   {/* QTY */}
+              <col style={{ width: '90px' }} />   {/* UNIT */}
+              <col style={{ width: '110px' }} />  {/* PRICE/UNIT */}
+              <col style={{ width: '70px' }} />   {/* DISC % */}
+              <col style={{ width: '80px' }} />   {/* DISC ₹ */}
+              <col style={{ width: '120px' }} />  {/* TAX */}
+              <col style={{ width: '100px' }} />  {/* AMOUNT */}
+              <col style={{ width: '30px' }} />   {/* delete */}
+            </colgroup>
             <thead>
               <tr>
                 <th style={{ width: '30px' }} className="col-center">#</th>
                 <th>ITEM</th>
+                <th style={{ width: '180px' }}>ITEM DESCRIPTION</th>
                 <th style={{ width: '70px' }} className="col-center">QTY</th>
                 <th style={{ width: '90px' }}>UNIT</th>
                 <th style={{ width: '110px' }} className="col-right">PRICE/UNIT</th>
-                <th style={{ width: '90px' }} className="col-right">DISC %</th>
-                <th style={{ width: '100px' }} className="col-right">DISC ₹</th>
+                <th colSpan={2} className="col-center">DISCOUNT</th>
                 <th style={{ width: '120px' }}>TAX</th>
                 <th style={{ width: '100px' }} className="col-right">AMOUNT</th>
                 <th style={{ width: '30px' }}></th>
@@ -525,6 +538,14 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
                         value={row.item}
                         onChange={e => updateRow(i, 'item', e.target.value)}
                         style={{ fontWeight: 600 }}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        placeholder="Description"
+                        value={row.itemDescription || ''}
+                        onChange={e => updateRow(i, 'itemDescription', e.target.value)}
                       />
                     </td>
                     <td>
@@ -590,7 +611,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
             </tbody>
             <tfoot>
               <tr className="table-footer-row">
-                <td colSpan={2}>
+                <td colSpan={3}>
                   {!readOnly && (
                     <button className="btn-add-row-blue" onClick={addRow}>
                       ADD ROW
