@@ -16,6 +16,7 @@ function emptyRow() {
 export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', editingId = null, convertFromId = null, readOnly = false }) {
   // === Async Data States ===
   const [savedItems, setSavedItems] = useState([]);
+  const [partySuggestions, setPartySuggestions] = useState([]);
   const [itemSuggestions, setItemSuggestions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -45,13 +46,12 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
   const [showDescription, setShowDescription] = useState(false);
   const [description, setDescription] = useState('');
   const [roundOffInput, setRoundOffInput] = useState('');
-  const [recordReceived, setRecordReceived] = useState(false);
   const [receivedAmount, setReceivedAmount] = useState('');
 
   // === Mobile "Add Item" Modal States ===
   const [showMobileAddItem, setShowMobileAddItem] = useState(false);
   const [mItemName, setMItemName] = useState('');
-  const [mItemDescription, setMItemDescription] = useState(''); 
+  const [mItemDescription, setMItemDescription] = useState('');
   const [mQty, setMQty] = useState('');
   const [mRate, setMRate] = useState('');
   const [mDiscountPercent, setMDiscountPercent] = useState('');
@@ -67,15 +67,26 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
     async function loadData() {
       try {
         setLoading(true);
-        const [items, quotations, invoices] = await Promise.all([
+        const [items, quotations, invoices, parties] = await Promise.all([
           Store.getItems(),
           Store.getQuotations(),
-          Store.getInvoices()
+          Store.getInvoices(),
+          Store.getParties ? Store.getParties() : Promise.resolve([]),
         ]);
 
         setSavedItems(items || []);
 
-        // Items table + purane sales/estimates ke saare item names (duplicate hata ke)
+        const pSeen = new Map();
+        [
+          ...(parties || []).map(p => p.name),
+          ...(invoices || []).map(inv => inv.partyName),
+          ...(quotations || []).map(q => q.partyName),
+        ].forEach(n => {
+          const name = String(n || '').trim();
+          if (name && !pSeen.has(name.toLowerCase())) pSeen.set(name.toLowerCase(), name);
+        });
+        setPartySuggestions([...pSeen.values()].sort((a, b) => a.localeCompare(b)));
+
         const seen = new Map();
         [
           ...(items || []).map(i => i.name),
@@ -115,7 +126,6 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
                 : ''
             );
             if (mode === 'invoice' && Number(existing.paidAmount) > 0) {
-              setRecordReceived(true);
               setReceivedAmount(existing.paidAmount);
             }
           }
@@ -125,7 +135,6 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
             setRefNo(next);
             setAutoInvoiceNo(next);
 
-            // Estimate se convert ho raha hai to uska data bhar do
             if (convertFromId) {
               const q = await Store.getQuotation(convertFromId);
               if (q) {
@@ -140,8 +149,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
                 setRows(qRows);
                 const itemsSum = qRows.reduce((sum, r) => sum + rowCalc(r).amount, 0);
                 const ro = Number(q.total) - itemsSum;
-                setRoundOffInput(Number.isFinite(ro) && Math.abs(ro) >= 0.005 ? ro.toFixed(2) : '');
-                setRecordReceived(true); // Received box pehle se ON
+                setRoundOffInput(Number.isFinite(ro) && Math.abs(ro) >= 0.005 ? ro.toFixed(2) : '')
               }
             }
           } else {
@@ -201,8 +209,9 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
   const rawTotal = totals.amount;
   const displayedRoundOff = Number(roundOffInput) || 0;
   const finalTotal = rawTotal + displayedRoundOff;
-  const receivedValue = recordReceived ? (Number(receivedAmount) || 0) : 0;
+  const receivedValue = Number(receivedAmount) || 0;
   const balanceValue = finalTotal - receivedValue;
+  const isFullyReceived = finalTotal > 0 && receivedValue >= finalTotal;
 
   // === Async Form Save ===
   async function handleSave() {
@@ -215,7 +224,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
         return;
       }
     }
-    
+
     try {
       setSaving(true);
       const data = {
@@ -240,8 +249,6 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
           : receivedValue > 0
             ? 'Partial'
             : 'Unpaid';
-        // Agar user ne auto number ko haath nahi lagaya, to save ke waqt dobara latest number le lo
-        // (taaki dusre device pe abhi bani sale se number na takraye)
         const invoiceNo = (!isEditing && Number(refNo) === autoInvoiceNo)
           ? await Store.getNextInvoiceNo()
           : refNo;
@@ -277,7 +284,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
 
   function handleMobileSaveItem(isNew = false) {
     if (!mItemName.trim()) return;
-    
+
     const newRow = {
       item: mItemName,
       itemDescription: mItemDescription,
@@ -300,7 +307,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
 
     setMItemName(''); setMItemDescription(''); setMQty(''); setMRate('');
     setMDiscountPercent(''); setMDiscountAmount(''); setMTaxRate('NONE'); setMUnit('PCS');
-    
+
     if (!isNew) setShowMobileAddItem(false);
   }
 
@@ -319,35 +326,35 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
     return (
       <div className="mobile-add-item-screen">
         <div className="mobile-header">
-          <button className="back-btn" onClick={() => setShowMobileAddItem(false)}>←</button>
+          <button type="button" className="back-btn" onClick={() => setShowMobileAddItem(false)}>←</button>
           <h3>Add Items to {entityLabel}</h3>
         </div>
         <div className="mobile-body">
           <div className="floating-input-group">
-            <input 
+            <input
               type="text" placeholder=" " list="saved-items-list" autoFocus
-              value={mItemName} onChange={e => handleMobileItemChange(e.target.value)} 
+              value={mItemName} onChange={e => handleMobileItemChange(e.target.value)}
             />
             <label>Item Name</label>
           </div>
-          
+
           <div className="floating-input-group">
-            <input 
-              type="text" placeholder=" " 
-              value={mItemDescription} onChange={e => setMItemDescription(e.target.value)} 
+            <input
+              type="text" placeholder=" "
+              value={mItemDescription} onChange={e => setMItemDescription(e.target.value)}
             />
             <label>Item Description (Optional)</label>
           </div>
 
           <div style={{ display: 'flex', gap: '10px' }}>
             <div className="floating-input-group" style={{ flex: 1 }}>
-              <input 
-                type="number" placeholder=" " 
-                value={mQty} onChange={e => setMQty(e.target.value)} 
+              <input
+                type="number" placeholder=" "
+                value={mQty} onChange={e => setMQty(e.target.value)}
               />
               <label>Quantity</label>
             </div>
-            
+
             <div className="floating-input-group" style={{ flex: 1 }}>
               <select value={mUnit} onChange={e => setMUnit(e.target.value)} style={{ width: '100%', padding: '10px', marginTop: '12px', border: '1px solid #ccc', borderRadius: '4px' }}>
                 {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
@@ -357,24 +364,24 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
           </div>
 
           <div className="floating-input-group">
-            <input 
-              type="number" placeholder=" " 
-              value={mRate} onChange={e => setMRate(e.target.value)} 
+            <input
+              type="number" placeholder=" "
+              value={mRate} onChange={e => setMRate(e.target.value)}
             />
             <label>Rate (Price/Unit)</label>
           </div>
 
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <div className="floating-input-group" style={{ flex: 1 }}>
-              <input 
-                type="number" placeholder=" " 
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <div className="floating-input-group" style={{ flex: 1, minWidth: '90px' }}>
+              <input
+                type="number" placeholder=" "
                 value={mDiscountPercent}
                 onChange={e => { setMDiscountPercent(e.target.value); if (e.target.value) setMDiscountAmount(''); }}
               />
               <label>Discount %</label>
             </div>
 
-            <div className="floating-input-group" style={{ flex: 1 }}>
+            <div className="floating-input-group" style={{ flex: 1, minWidth: '90px' }}>
               <input
                 type="number" placeholder=" "
                 value={mDiscountAmount}
@@ -383,7 +390,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
               <label>Discount ₹</label>
             </div>
 
-            <div className="floating-input-group" style={{ flex: 1 }}>
+            <div className="floating-input-group" style={{ flex: 1, minWidth: '110px' }}>
               <select value={mTaxRate} onChange={e => setMTaxRate(e.target.value)} style={{ width: '100%', padding: '10px', marginTop: '12px', border: '1px solid #ccc', borderRadius: '4px' }}>
                 {TAX_RATES.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
@@ -393,8 +400,8 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
 
         </div>
         <div className="mobile-bottom-bar">
-          <button className="btn-secondary-half" onClick={() => handleMobileSaveItem(true)}>Save & New</button>
-          <button className="btn-primary-half red-btn" onClick={() => handleMobileSaveItem(false)}>Save</button>
+          <button type="button" className="btn-secondary-half" onClick={() => handleMobileSaveItem(true)}>Save & New</button>
+          <button type="button" className="btn-primary-half red-btn" onClick={() => handleMobileSaveItem(false)}>Save</button>
         </div>
         <datalist id="saved-items-list">
           {itemSuggestions.map(n => <option key={n} value={n} />)}
@@ -408,8 +415,8 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
   // ==========================================
   return (
     <div className="page">
-      {/* DESKTOP TOP BAR */}
-      <div className="billing-top-bar">
+      {/* TOP BAR */}
+      <div className="billing-top-bar" style={{ flexWrap: 'wrap', gap: '12px' }}>
         <button
           type="button"
           onClick={onCancel}
@@ -441,12 +448,11 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
       </div>
 
       <div className="card">
-        {/* ===== FIELDSET START: readOnly hone par andar ka sab disable ===== */}
         <fieldset disabled={readOnly} className="ro-fieldset">
 
-        {/* DESKTOP HEADER BLOCK */}
-        <div className="details-box">
-          <div className="party-inputs-group">
+        {/* HEADER BLOCK (Desktop + Mobile responsive) */}
+        <div className="details-box" style={{ flexWrap: 'wrap', gap: '16px' }}>
+          <div className="party-inputs-group" style={{ flexWrap: 'wrap', flex: 1, minWidth: '240px' }}>
             <input
               type="text"
               className="compact-input-field"
@@ -454,6 +460,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
               list="saved-items-party-list"
               value={partyName}
               onChange={e => setPartyName(e.target.value)}
+              style={{ flex: '1 1 180px', maxWidth: '100%' }}
             />
             <input
               type="text"
@@ -461,11 +468,11 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
               placeholder="Phone No."
               value={phoneNo}
               onChange={e => setPhoneNo(e.target.value)}
+              style={{ flex: '1 1 150px', maxWidth: '100%' }}
             />
           </div>
-          
 
-          <div className="invoice-meta-group">
+          <div className="invoice-meta-group" style={{ flex: '1 1 240px', maxWidth: '100%' }}>
             <div className="meta-inline-row">
               <label>{mode === 'invoice' ? 'Invoice Number' : 'Ref Number'}</label>
               <input
@@ -498,17 +505,17 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
         <div className="desktop-table-wrapper">
           <table className="spreadsheet-grid-table">
             <colgroup>
-              <col style={{ width: '30px' }} />   {/* # */}
-              <col />                             {/* ITEM (bachi hui jagah yahi lega) */}
-              <col style={{ width: '180px' }} />  {/* ITEM DESCRIPTION */}
-              <col style={{ width: '70px' }} />   {/* QTY */}
-              <col style={{ width: '90px' }} />   {/* UNIT */}
-              <col style={{ width: '110px' }} />  {/* PRICE/UNIT */}
-              <col style={{ width: '70px' }} />   {/* DISC % */}
-              <col style={{ width: '80px' }} />   {/* DISC ₹ */}
-              <col style={{ width: '120px' }} />  {/* TAX */}
-              <col style={{ width: '100px' }} />  {/* AMOUNT */}
-              <col style={{ width: '30px' }} />   {/* delete */}
+              <col style={{ width: '30px' }} />
+              <col />
+              <col style={{ width: '180px' }} />
+              <col style={{ width: '70px' }} />
+              <col style={{ width: '90px' }} />
+              <col style={{ width: '110px' }} />
+              <col style={{ width: '70px' }} />
+              <col style={{ width: '80px' }} />
+              <col style={{ width: '120px' }} />
+              <col style={{ width: '100px' }} />
+              <col style={{ width: '30px' }} />
             </colgroup>
             <thead>
               <tr>
@@ -598,6 +605,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
                     <td className="col-center">
                       {!readOnly && (
                         <button
+                          type="button"
                           onClick={() => removeRow(i)}
                           style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#999' }}
                         >
@@ -613,18 +621,18 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
               <tr className="table-footer-row">
                 <td colSpan={3}>
                   {!readOnly && (
-                    <button className="btn-add-row-blue" onClick={addRow}>
+                    <button type="button" className="btn-add-row-blue" onClick={addRow}>
                       ADD ROW
                     </button>
                   )}
                 </td>
                 <td className="col-center">{totals.qty || ''}</td>
-                <td></td>{/* UNIT */}
-                <td></td>{/* PRICE/UNIT */}
-                <td></td>{/* DISC % */}
-                <td className="col-right">{totals.discount > 0 ? totals.discount.toFixed(2) : '0'}</td>{/* DISC ₹ */}
-                <td className="col-right">{totals.tax > 0 ? totals.tax.toFixed(2) : ''}</td>{/* TAX */}
-                <td className="col-right">{totals.amount.toFixed(2)}</td>{/* AMOUNT */}
+                <td></td>
+                <td></td>
+                <td></td>
+                <td className="col-right">{totals.discount > 0 ? totals.discount.toFixed(2) : '0'}</td>
+                <td className="col-right">{totals.tax > 0 ? totals.tax.toFixed(2) : ''}</td>
+                <td className="col-right">{totals.amount.toFixed(2)}</td>
                 <td></td>
               </tr>
             </tfoot>
@@ -636,7 +644,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
           {rows.filter(r => r.item.trim()).length > 0 && (
             <div className="billed-items-banner"><span>✓ Billed Items</span></div>
           )}
-          
+
           {rows.map((row, i) => {
             if (!row.item.trim()) return null;
             const calc = rowCalc(row);
@@ -655,15 +663,15 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
                 <div className="card-row-sub">
                   <span>{row.qty} x ₹{row.price}</span>
                   {!readOnly && (
-                    <button className="icon-btn" onClick={() => removeRow(i)}>🗑️ Remove</button>
+                    <button type="button" className="icon-btn" onClick={() => removeRow(i)}>🗑️ Remove</button>
                   )}
                 </div>
               </div>
             );
           })}
-          
+
           {!readOnly && (
-            <button className="add-item-solid-btn" onClick={() => setShowMobileAddItem(true)}>
+            <button type="button" className="add-item-solid-btn" onClick={() => setShowMobileAddItem(true)}>
               + Add Items
             </button>
           )}
@@ -681,15 +689,15 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
           <div className="extras-left">
             {!readOnly && (
               <>
-                <button className="extra-btn" onClick={() => setShowTerms(!showTerms)}>📄 Add terms</button>
-                <button className="extra-btn" onClick={() => setShowDescription(!showDescription)}>📝 Add desc</button>
+                <button type="button" className="extra-btn" onClick={() => setShowTerms(!showTerms)}>📄 Add terms</button>
+                <button type="button" className="extra-btn" onClick={() => setShowDescription(!showDescription)}>📝 Add desc</button>
               </>
             )}
           </div>
 
           <div className="total-controls total-controls-stacked">
-            <div className="total-controls-row">
-              <span className="meta-label">Round off</span>
+            <div className="total-controls-row" style={{ flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+              <span className="meta-label" style={{ minWidth: 'auto' }}>Round off</span>
               <input
                 type="number"
                 step="0.01"
@@ -699,18 +707,18 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
                 readOnly={readOnly}
                 placeholder="0.00"
               />
-              <span className="meta-label">Total</span>
+              <span className="meta-label" style={{ minWidth: 'auto' }}>Total</span>
               <input type="text" className="total-input" value={finalTotal.toFixed(2)} readOnly />
             </div>
 
             {mode === 'invoice' && (
               <>
-                <div className="total-controls-row">
+                <div className="total-controls-row" style={{ flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   <label className="roundoff-toggle">
                     <input
                       type="checkbox"
-                      checked={recordReceived}
-                      onChange={e => setRecordReceived(e.target.checked)}
+                      checked={isFullyReceived}
+                      onChange={e => setReceivedAmount(e.target.checked ? finalTotal.toFixed(2) : '')}
                     />
                     Received
                   </label>
@@ -719,13 +727,12 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
                     className="total-input"
                     value={receivedAmount}
                     onChange={e => setReceivedAmount(e.target.value)}
-                    disabled={!recordReceived}
                     placeholder="0.00"
                   />
                 </div>
 
-                <div className="total-controls-row">
-                  <span className="meta-label" style={{ fontWeight: 700 }}>Balance</span>
+                <div className="total-controls-row" style={{ flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                  <span className="meta-label" style={{ fontWeight: 700, minWidth: 'auto' }}>Balance</span>
                   <input
                     type="text"
                     className="total-input"
@@ -754,20 +761,23 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
         )}
 
         </fieldset>
-        {/* ===== FIELDSET END ===== */}
 
         <div className="form-footer">
           <div className="form-actions" style={{ marginLeft: 'auto' }}>
-            <button className="btn btn-secondary" onClick={onCancel} disabled={saving}>
+            <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={saving}>
               {readOnly ? 'Back' : 'Cancel'}
             </button>
             {!readOnly && (
-              <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
+              <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving}>
                 {saving ? 'Saving...' : 'Save'}
               </button>
             )}
           </div>
         </div>
+
+        <datalist id="saved-items-party-list">
+          {partySuggestions.map(n => <option key={n} value={n} />)}
+        </datalist>
 
         <datalist id="saved-items-list">
           {itemSuggestions.map(n => <option key={n} value={n} />)}

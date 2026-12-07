@@ -38,7 +38,6 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
   const [quotations, setQuotations] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // NAYA: Excel-like filters ki state
   const [filters, setFilters] = useState({});
   const [activeFilterPopup, setActiveFilterPopup] = useState(null);
   const [search, setSearch] = useState('');
@@ -51,7 +50,6 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
     loadData();
   }, []);
 
-  // Popup ko bahar click karne par band karne ka logic
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (!e.target.closest('.th-filter-container')) {
@@ -105,7 +103,6 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
     onEdit?.(id);
   }
 
-  // NAYA: Data filter karne ka logic (Excel jaisa)
   const filteredQuotations = quotations.filter(q => {
     const matchesDateRange = (!fromDate || q.date >= fromDate) && (!toDate || q.date <= toDate);
     if (!matchesDateRange) return false;
@@ -130,7 +127,6 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
     });
   });
 
-  // Cancelled estimates list me dikhte hain, par totals me count nahi hote
   const activeQuotations = filteredQuotations.filter(q => !q.cancelled);
 
   const total = activeQuotations.reduce((sum, q) => sum + Number(q.total || 0), 0);
@@ -139,7 +135,6 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
     .reduce((sum, q) => sum + Number(q.total || 0), 0);
   const open = total - converted;
 
-  // Growth: selected range ka total vs usse theek pehle wali same-length period
   let growth = null;
   if (fromDate && toDate) {
     const days = Math.round((new Date(toDate + 'T00:00:00') - new Date(fromDate + 'T00:00:00')) / 86400000) + 1;
@@ -167,16 +162,14 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
     setActiveFilterPopup(null);
   };
 
-  // NAYA: Table Header ko chhota aur clean rakhne ke liye ek Custom Header Function banaya hai
   const renderFilterHeader = (label, key, isRightAligned = false) => {
-    // Us column ke sabhi unique (ek jaise) values nikalna dropdown ke liye
     let uniqueValues = [];
     if (key === 'balance') {
       uniqueValues = [...new Set(quotations.map(q => balanceOf(q)))].filter(v => v !== undefined);
     } else {
       uniqueValues = [...new Set(quotations.map(q => (key === 'status' ? statusOf(q) : q[key])))].filter(Boolean);
     }
-    
+
     const isActive = !!filters[key];
     const isPopupOpen = activeFilterPopup === key;
 
@@ -184,23 +177,22 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
       <th className="th-filter-container" style={{ position: 'relative', backgroundColor: '#f9fafb', borderBottom: '1px solid #eaedf1', borderRight: '1px solid #eaedf1', padding: '12px 16px', color: '#6b7280', fontWeight: '600', fontSize: '13px', textAlign: isRightAligned ? 'right' : 'left' }}>
         <div style={{ display: 'flex', justifyContent: isRightAligned ? 'flex-end' : 'space-between', alignItems: 'center', gap: '8px' }}>
           {label}
-          <svg 
+          <svg
             onClick={(e) => { e.stopPropagation(); setActiveFilterPopup(isPopupOpen ? null : key); }}
-            style={{ cursor: 'pointer', fill: isActive ? '#2563eb' : 'none' }} 
-            width="14" height="14" viewBox="0 0 24 24" 
-            stroke={isActive ? '#2563eb' : '#a0a0a0'} 
+            style={{ cursor: 'pointer', fill: isActive ? '#2563eb' : 'none' }}
+            width="14" height="14" viewBox="0 0 24 24"
+            stroke={isActive ? '#2563eb' : '#a0a0a0'}
             strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
           >
             <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
           </svg>
         </div>
 
-        {/* Floating Excel-like Filter Box */}
         {isPopupOpen && (
           <div onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', top: '100%', right: '0', marginTop: '4px', backgroundColor: 'white', border: '1px solid #e5e7eb', borderRadius: '6px', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', padding: '12px', zIndex: 100, minWidth: '180px', textAlign: 'left' }}>
             <div style={{ fontSize: '12px', fontWeight: 'bold', marginBottom: '8px', color: '#374151' }}>Filter {label}</div>
-            
-            <select 
+
+            <select
               style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #d1d5db', marginBottom: '10px', fontSize: '13px', outline: 'none', backgroundColor: '#f9fafb' }}
               value={filters[key] || ''}
               onChange={(e) => {
@@ -215,8 +207,9 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
                 </option>
               ))}
             </select>
-            
-            <button 
+
+            <button
+              type="button"
               onClick={(e) => clearFilter(key, e)}
               style={{ width: '100%', padding: '6px', backgroundColor: '#fee2e2', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', color: '#dc2626', fontWeight: '600' }}
             >
@@ -238,9 +231,9 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
 
   return (
     <div className="page">
-      <div className="page-header">
+      <div className="page-header sales-page-header">
         <h2>Estimate/Quotation</h2>
-          <button className="btn btn-primary" onClick={onCreateNew}>+ Add Estimate</button>
+        <button type="button" className="btn btn-primary" onClick={onCreateNew}>+ Add Estimate</button>
       </div>
 
       <div className="filter-bar">
@@ -286,21 +279,122 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
         </p>
       </div>
 
-        <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '16px' }}>
-          <h3>Transactions</h3>
-        </div>
+      <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '16px' }}>
+        <h3>Transactions</h3>
+      </div>
 
-        <input
-          type="text"
-          className="table-search-input"
-          placeholder="Search name, phone or estimate no..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-        />
-        {quotations.length === 0 ? (
-          <div className="empty-state">No estimates yet. Create your first estimate.</div>
-        ) : (
-          <div className="table-scroll">
+      <input
+        type="text"
+        className="table-search-input"
+        placeholder="Search name, phone or estimate no..."
+        value={search}
+        onChange={e => setSearch(e.target.value)}
+      />
+
+      {quotations.length === 0 ? (
+        <div className="empty-state">No estimates yet. Create your first estimate.</div>
+      ) : (
+        <>
+          {/* Phone View: Clean Mobile Cards */}
+          <div className="mobile-cards-wrapper" style={{ gap: '10px' }}>
+            {filteredQuotations.length === 0 ? (
+              <div className="empty-state">No matching records found for this filter.</div>
+            ) : (
+              filteredQuotations.map(q => (
+                <div
+                  key={q.id}
+                  onClick={() => (q.cancelled ? onView?.(q.id) : handleEdit(q.id))}
+                  style={{
+                    background: '#fff',
+                    border: '1px solid var(--border)',
+                    borderRadius: '10px',
+                    padding: '14px',
+                    marginBottom: '10px',
+                    cursor: 'pointer',
+                    opacity: q.cancelled ? 0.72 : 1,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--text)' }}>
+                        {q.partyName || 'Walk-in Party'}
+                      </div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                        #{q.refNo} • {q.date}
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--text)' }}>
+                        {formatCurrency(q.total)}
+                      </div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                        Bal: {formatCurrency(balanceOf(q))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', paddingTop: '10px', borderTop: '1px solid var(--border)', flexWrap: 'wrap', gap: '8px' }}>
+                    <div>
+                      {q.cancelled ? (
+                        <span className="status-badge" style={{ background: '#e5e7eb', color: '#6b7280' }}>Cancelled</span>
+                      ) : (
+                        <span className={`status-badge ${q.status === 'Converted' ? 'status-converted' : 'status-open'}`}>
+                          {q.status}
+                        </span>
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={(e) => { e.stopPropagation(); onView?.(q.id); }}
+                      >
+                        View / Share
+                      </button>
+
+                      {readOnly ? (
+                        <button type="button" className="link-btn" onClick={(e) => handleEdit(q.id, e)}>Edit</button>
+                      ) : (
+                        <>
+                          {canConvert && !q.cancelled && q.status === 'Open' && (
+                            <button
+                              type="button"
+                              className="link-btn"
+                              style={{ color: 'var(--success)' }}
+                              onClick={(e) => handleConvert(q.id, e)}
+                            >
+                              Convert
+                            </button>
+                          )}
+                          {!q.cancelled && (
+                            <button type="button" className="link-btn" onClick={(e) => handleEdit(q.id, e)}>Edit</button>
+                          )}
+                          {!q.cancelled && q.status === 'Open' && (
+                            <button type="button" className="link-btn" onClick={(e) => handleCancel(q.id, e)}>Cancel</button>
+                          )}
+                          {q.cancelled && (
+                            <button type="button" className="link-btn" onClick={(e) => handleRestore(q.id, e)}>Restore</button>
+                          )}
+                          <button
+                            type="button"
+                            className="link-btn"
+                            style={{ color: 'var(--danger, #EB5757)' }}
+                            onClick={(e) => handleDelete(q.id, e)}
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop View: Existing Spreadsheet Table */}
+          <div className="desktop-table-wrapper table-scroll">
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px', color: '#333' }}>
               <thead>
                 <tr>
@@ -346,17 +440,18 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
                           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                             <button
+                              type="button"
                               className="link-btn"
                               onClick={(e) => { e.stopPropagation(); onView?.(q.id); }}
                             >
                               View / Share
                             </button>
                             {readOnly ? (
-                              <button className="link-btn" onClick={(e) => handleEdit(q.id, e)}>Edit</button>
+                              <button type="button" className="link-btn" onClick={(e) => handleEdit(q.id, e)}>Edit</button>
                             ) : (
                               <>
                                 {canConvert && !q.cancelled && (q.status === 'Open' ? (
-                                  <button className="link-btn" style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#a0a0a0', border: 'none', background: 'transparent', cursor: 'pointer', padding: 0 }} onClick={(e) => handleConvert(q.id, e)}>
+                                  <button type="button" className="link-btn" style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#a0a0a0', border: 'none', background: 'transparent', cursor: 'pointer', padding: 0 }} onClick={(e) => handleConvert(q.id, e)}>
                                     Convert <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                                   </button>
                                 ) : (
@@ -364,14 +459,14 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
                                     Convert <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                                   </span>
                                 ))}
-                                {!q.cancelled && <button className="link-btn" onClick={(e) => handleEdit(q.id, e)}>Edit</button>}
+                                {!q.cancelled && <button type="button" className="link-btn" onClick={(e) => handleEdit(q.id, e)}>Edit</button>}
                                 {!q.cancelled && q.status === 'Open' && (
-                                  <button className="link-btn" onClick={(e) => handleCancel(q.id, e)}>Cancel</button>
+                                  <button type="button" className="link-btn" onClick={(e) => handleCancel(q.id, e)}>Cancel</button>
                                 )}
                                 {q.cancelled && (
-                                  <button className="link-btn" onClick={(e) => handleRestore(q.id, e)}>Restore</button>
+                                  <button type="button" className="link-btn" onClick={(e) => handleRestore(q.id, e)}>Restore</button>
                                 )}
-                                <button className="link-btn" style={{ color: 'var(--danger, #EB5757)' }} onClick={(e) => handleDelete(q.id, e)}>Delete</button>
+                                <button type="button" className="link-btn" style={{ color: 'var(--danger, #EB5757)' }} onClick={(e) => handleDelete(q.id, e)}>Delete</button>
                               </>
                             )}
                           </div>
@@ -383,7 +478,8 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
               </tbody>
             </table>
           </div>
-        )}
-      </div>
+        </>
+      )}
+    </div>
   );
 }

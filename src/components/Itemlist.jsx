@@ -28,7 +28,6 @@ export default function ItemList() {
   const [modalTab, setModalTab] = useState('Pricing');
   const [loading, setLoading] = useState(true);
 
-  // Load items and invoices asynchronously
   const loadData = async () => {
     setLoading(true);
     try {
@@ -64,11 +63,11 @@ export default function ItemList() {
 
   async function handleSave(keepOpen = false) {
     if (!form.name.trim()) return;
-    
+
     try {
       const saved = await Store.saveItem({ ...form, id: editing });
       await loadData();
-      
+
       if (saved && saved.id) {
         setSelectedId(saved.id);
       }
@@ -184,34 +183,52 @@ export default function ItemList() {
                 {transactions.length === 0 ? (
                   <div className="empty-state">No sales recorded for this item yet.</div>
                 ) : (
-                  <div className="table-scroll">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Type</th>
-                          <th>Invoice no.</th>
-                          <th>Party</th>
-                          <th>Date</th>
-                          <th style={{ textAlign: 'right' }}>Quantity</th>
-                          <th style={{ textAlign: 'right' }}>Price/unit</th>
-                          <th>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {transactions.map(t => (
-                          <tr key={t.id}>
-                            <td>Sale</td>
-                            <td>{t.invoiceNo || t.invoiceNumber || t.refNo}</td>
-                            <td>{t.partyName || 'Cash Client'}</td>
-                            <td>{t.date}</td>
-                            <td style={{ textAlign: 'right' }}>{t.rowQty}</td>
-                            <td style={{ textAlign: 'right' }}>{formatCurrency(t.rowPrice)}</td>
-                            <td>{t.paymentStatus || 'Paid'}</td>
+                  <>
+                    <div className="desktop-table-wrapper table-scroll">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Type</th>
+                            <th>Invoice no.</th>
+                            <th>Party</th>
+                            <th>Date</th>
+                            <th style={{ textAlign: 'right' }}>Quantity</th>
+                            <th style={{ textAlign: 'right' }}>Price/unit</th>
+                            <th>Status</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody>
+                          {transactions.map(t => (
+                            <tr key={t.id}>
+                              <td>Sale</td>
+                              <td>{t.invoiceNo || t.invoiceNumber || t.refNo}</td>
+                              <td>{t.partyName || 'Cash Client'}</td>
+                              <td>{t.date}</td>
+                              <td style={{ textAlign: 'right' }}>{t.rowQty}</td>
+                              <td style={{ textAlign: 'right' }}>{formatCurrency(t.rowPrice)}</td>
+                              <td>{t.paymentStatus || 'Paid'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="mobile-cards-wrapper item-tx-mobile-list">
+                      {transactions.map(t => (
+                        <div key={t.id} className="billed-item-card item-tx-mobile-card">
+                          <div className="card-row-top">
+                            <span className="item-tag">Sale</span>
+                            <span className="item-title">{t.partyName || 'Cash Client'}</span>
+                            <span className="item-price">{formatCurrency(t.rowPrice)}</span>
+                          </div>
+                          <div className="card-row-sub">
+                            <span>#{t.invoiceNo || t.invoiceNumber || t.refNo || '-'} • Qty: {t.rowQty}</span>
+                            <span>{t.date} • {t.paymentStatus || 'Paid'}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
                 )}
               </div>
             </>
@@ -223,7 +240,7 @@ export default function ItemList() {
         <div className="modal-overlay" onClick={() => setShowModal(false)}>
           <div className="modal-box item-modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+              <div className="item-modal-title-row">
                 <h3>{editing ? 'Edit Item' : 'Add Item'}</h3>
                 <div className="type-toggle">
                   <span className={form.type === 'Product' ? 'active' : ''}>Product</span>
@@ -242,7 +259,7 @@ export default function ItemList() {
             </div>
 
             <div className="item-modal-top-row">
-              <div className="form-group floating-group" style={{ flex: 1 }}>
+              <div className="form-group floating-group item-name-floating">
                 <label>Item Name <span className="required">*</span></label>
                 <input
                   type="text"
@@ -341,10 +358,10 @@ export default function ItemList() {
 
                   <div className="item-section">
                     <p className="item-section-title">Taxes</p>
-                    <div className="form-group floating-group" style={{ height: 44 }}>
+                    <div className="form-group floating-group item-tax-floating">
                       <label>Tax Rate</label>
                       <select
-                        style={{ border: 'none' }}
+                        className="item-tax-select"
                         value={form.taxRate}
                         onChange={e => setForm({ ...form, taxRate: e.target.value })}
                       >
@@ -359,7 +376,7 @@ export default function ItemList() {
             {modalTab === 'Stock' && (
               <div className="item-section">
                 <p className="item-section-title">Opening Stock</p>
-                <div className="combo-input" style={{ maxWidth: 220 }}>
+                <div className="combo-input item-stock-input-wrap">
                   <input
                     type="number"
                     placeholder="Quantity"
@@ -370,11 +387,10 @@ export default function ItemList() {
               </div>
             )}
 
-            <div className="modal-footer">
+            <div className="modal-footer item-modal-footer">
               {editing && (
                 <button
-                  className="btn btn-secondary"
-                  style={{ marginRight: 'auto' }}
+                  className="btn btn-secondary item-delete-btn"
                   onClick={() => { handleDelete(editing); setShowModal(false); }}
                 >
                   Delete

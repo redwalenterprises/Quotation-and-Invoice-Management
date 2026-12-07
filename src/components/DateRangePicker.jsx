@@ -62,23 +62,23 @@ export default function DateRangePicker({ from, to, onChange }) {
     <div className="drp" ref={ref}>
       <button type="button" className="drp-chip" onClick={() => {
         if (!open) {
-            const s = from ? new Date(from + 'T00:00:00') : new Date();
-            setCur({ y: s.getFullYear(), m: s.getMonth() });
-            setView('days');
-            setPicking(false);
+          const s = from ? new Date(from + 'T00:00:00') : new Date();
+          setCur({ y: s.getFullYear(), m: s.getMonth() });
+          setView('days');
+          setPicking(false);
         }
         setOpen((o) => !o);
-        }}>
+      }}>
         📅 {toDMY(from)} <span>To</span> {toDMY(to)}
       </button>
 
       {open && (
         <div className="drp-pop">
           <div className="drp-inputs">
-            <label>From
+            <label className="drp-field">From
               <input value={fromTxt} placeholder="From Date" onChange={(e) => setFromTxt(e.target.value)} onBlur={() => commitText('from', fromTxt)} />
             </label>
-            <label>To
+            <label className="drp-field">To
               <input value={toTxt} placeholder="To Date" onChange={(e) => setToTxt(e.target.value)} onBlur={() => commitText('to', toTxt)} />
             </label>
           </div>
@@ -86,9 +86,9 @@ export default function DateRangePicker({ from, to, onChange }) {
           {view === 'days' && (
             <>
               <div className="drp-head">
-                <button type="button" onClick={() => shiftMonth(-1)}>◀</button>
+                <button type="button" className="drp-nav-btn" onClick={() => shiftMonth(-1)}>◀</button>
                 <button type="button" className="drp-title" onClick={() => setView('years')}>{MONTHS_FULL[cur.m]} {cur.y}</button>
-                <button type="button" onClick={() => shiftMonth(1)}>▶</button>
+                <button type="button" className="drp-nav-btn" onClick={() => shiftMonth(1)}>▶</button>
               </div>
               <div className="drp-wk">{['Su','Mo','Tu','We','Th','Fr','Sa'].map((d) => <span key={d}>{d}</span>)}</div>
               {rows.map((row, i) => (
@@ -111,9 +111,9 @@ export default function DateRangePicker({ from, to, onChange }) {
           {view === 'years' && (
             <>
               <div className="drp-head">
-                <button type="button" onClick={() => setYearBase((y) => y - 16)}>◀</button>
+                <button type="button" className="drp-nav-btn" onClick={() => setYearBase((y) => y - 16)}>◀</button>
                 <span className="drp-title">{yearBase} - {yearBase + 15}</span>
-                <button type="button" onClick={() => setYearBase((y) => y + 16)}>▶</button>
+                <button type="button" className="drp-nav-btn" onClick={() => setYearBase((y) => y + 16)}>▶</button>
               </div>
               <div className="drp-grid">
                 {Array.from({ length: 16 }, (_, i) => yearBase + i).map((y) => (
@@ -127,9 +127,9 @@ export default function DateRangePicker({ from, to, onChange }) {
           {view === 'months' && (
             <>
               <div className="drp-head">
-                <button type="button" onClick={() => setCur((c) => ({ ...c, y: c.y - 1 }))}>◀</button>
+                <button type="button" className="drp-nav-btn" onClick={() => setCur((c) => ({ ...c, y: c.y - 1 }))}>◀</button>
                 <button type="button" className="drp-title" onClick={() => setView('years')}>{cur.y}</button>
-                <button type="button" onClick={() => setCur((c) => ({ ...c, y: c.y + 1 }))}>▶</button>
+                <button type="button" className="drp-nav-btn" onClick={() => setCur((c) => ({ ...c, y: c.y + 1 }))}>▶</button>
               </div>
               <div className="drp-grid">
                 {MONTHS.map((m, i) => (

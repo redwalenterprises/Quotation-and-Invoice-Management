@@ -8,7 +8,6 @@ function formatCurrency(n) {
 
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
-// Lightweight dependency-free line chart (mirrors Vyapaar's "Total Sale" chart)
 function SalesLineChart({ points, labelPrefix }) {
   const width = 900;
   const height = 260;
@@ -128,7 +127,6 @@ export default function Dashboard({ readOnly = false }) {
       setInvoices(safeInvoices);
       setQuotations(safeQuotations);
 
-      // Party balances fetched asynchronously
       const dues = await Promise.all(
         safeParties.map(async p => ({
           name: p.name,
@@ -149,12 +147,10 @@ export default function Dashboard({ readOnly = false }) {
     }
   }
 
-  // Calculations
   const totalSales = invoices.reduce((sum, i) => sum + Number(i.total || 0), 0);
   const totalReceived = invoices.reduce((sum, i) => sum + Number(i.paidAmount || 0), 0);
   const totalDue = Math.max(0, totalSales - totalReceived);
 
-  // Case-insensitive check for Open quotations ('open' or 'OPEN')
   const openQuotations = quotations.filter(
     q => q.status && q.status.toLowerCase() === 'open'
   ).length;
@@ -163,10 +159,8 @@ export default function Dashboard({ readOnly = false }) {
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
     .slice(0, 5);
 
-  // Total Payable isn't tracked in BizManager (no purchase/expense module yet)
   const totalPayable = 0;
 
-  // Resolve the selected period into a concrete [startDate, endDate] range
   const { rangeStart, rangeEnd } = useMemo(() => {
     const now = new Date();
     const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -174,16 +168,16 @@ export default function Dashboard({ readOnly = false }) {
 
     switch (period) {
       case 'today':
-        break; // start === end === today
+        break;
       case 'thisWeek': {
-        const day = start.getDay(); // 0=Sun
+        const day = start.getDay();
         const diffToMonday = day === 0 ? 6 : day - 1;
         start.setDate(start.getDate() - diffToMonday);
         break;
       }
       case 'lastMonth': {
         start.setMonth(start.getMonth() - 1, 1);
-        end.setMonth(end.getMonth(), 0); // last day of previous month
+        end.setMonth(end.getMonth(), 0);
         break;
       }
       case 'thisMonth':
@@ -214,9 +208,9 @@ export default function Dashboard({ readOnly = false }) {
   const chartPoints = useMemo(() => {
     const msPerDay = 24 * 60 * 60 * 1000;
     const dayCount = Math.max(1, Math.round((rangeEnd - rangeStart) / msPerDay) + 1);
-    const groupByMonth = dayCount > 62; // aggregate by month for long ranges (quarter/half-year/year)
+    const groupByMonth = dayCount > 62;
 
-    const buckets = new Map(); // key -> { label, value, sortKey }
+    const buckets = new Map();
 
     invoices.forEach(inv => {
       if (!inv.date) return;
@@ -239,7 +233,6 @@ export default function Dashboard({ readOnly = false }) {
       buckets.get(key).value += Number(inv.total || 0);
     });
 
-    // Fill in empty buckets so the chart shows a continuous line
     if (groupByMonth) {
       const cursor = new Date(rangeStart.getFullYear(), rangeStart.getMonth(), 1);
       while (cursor <= rangeEnd) {
@@ -274,8 +267,6 @@ export default function Dashboard({ readOnly = false }) {
   const totalSaleThisPeriod = chartPoints.reduce((s, p) => s + p.value, 0);
   const periodLabel = PERIOD_OPTIONS.find(p => p.key === period)?.label || 'This Month';
 
-
-  // Helper for payment status badges
   const renderStatusBadge = (inv) => {
     const status = (inv.paymentStatus || inv.status || 'UNPAID').toUpperCase();
     if (status === 'PAID') {
@@ -291,7 +282,7 @@ export default function Dashboard({ readOnly = false }) {
     return (
       <div>
         <div className="page" style={{ paddingBottom: 0 }}>
-          <button className="link-btn" onClick={() => setShowBackup(false)}>
+          <button type="button" className="link-btn" onClick={() => setShowBackup(false)}>
             ← Back to Dashboard
           </button>
         </div>
@@ -313,13 +304,12 @@ export default function Dashboard({ readOnly = false }) {
       <div className="page-header">
         <h2>Dashboard</h2>
         {!readOnly && (
-          <button className="btn btn-secondary" onClick={() => setShowBackup(true)}>
+          <button type="button" className="btn btn-secondary" onClick={() => setShowBackup(true)}>
             ⬇ Backup &amp; Restore
           </button>
         )}
       </div>
 
-      {/* Total Receivable / Total Payable — Vyapaar style */}
       <div className="dashboard-stats-row">
         <div className="stat-card">
           <p className="stat-label">Total Receivable</p>
@@ -349,7 +339,6 @@ export default function Dashboard({ readOnly = false }) {
         </div>
       </div>
 
-      {/* Total Sale chart with month/year filter — Vyapaar style */}
       <div className="card" style={{ marginBottom: 24 }}>
         <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div>
@@ -358,9 +347,10 @@ export default function Dashboard({ readOnly = false }) {
           </div>
           <div style={{ position: 'relative' }}>
             <button
+              type="button"
               className="btn btn-secondary"
               onClick={() => setPeriodMenuOpen(o => !o)}
-              style={{ minWidth: 140, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
+              style={{ minWidth: 130, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
             >
               {periodLabel} <span>▾</span>
             </button>
@@ -379,6 +369,7 @@ export default function Dashboard({ readOnly = false }) {
                 >
                   {PERIOD_OPTIONS.map(opt => (
                     <button
+                      type="button"
                       key={opt.key}
                       onClick={() => { setPeriod(opt.key); setPeriodMenuOpen(false); }}
                       style={{
@@ -432,28 +423,57 @@ export default function Dashboard({ readOnly = false }) {
           {recentInvoices.length === 0 ? (
             <div className="empty-state">No invoices yet.</div>
           ) : (
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Party</th>
-                    <th style={{ textAlign: 'right' }}>Amount</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentInvoices.map((inv, idx) => (
-                    <tr key={inv.id || idx}>
-                      <td>{inv.date}</td>
-                      <td>{inv.partyName}</td>
-                      <td style={{ textAlign: 'right' }}>{formatCurrency(inv.total)}</td>
-                      <td>{renderStatusBadge(inv)}</td>
+            <>
+              <div className="mobile-cards-wrapper" style={{ gap: '8px' }}>
+                {recentInvoices.map((inv, idx) => (
+                  <div
+                    key={inv.id || idx}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '10px 12px',
+                      border: '1px solid var(--border)',
+                      borderRadius: '8px',
+                      background: 'var(--bg)',
+                      gap: '8px',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '14px' }}>{inv.partyName || 'Walk-in Party'}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{inv.date}</div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontWeight: 700, fontSize: '14px' }}>{formatCurrency(inv.total)}</div>
+                      <div style={{ marginTop: '4px' }}>{renderStatusBadge(inv)}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="desktop-table-wrapper table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Party</th>
+                      <th style={{ textAlign: 'right' }}>Amount</th>
+                      <th>Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {recentInvoices.map((inv, idx) => (
+                      <tr key={inv.id || idx}>
+                        <td>{inv.date}</td>
+                        <td>{inv.partyName}</td>
+                        <td style={{ textAlign: 'right' }}>{formatCurrency(inv.total)}</td>
+                        <td>{renderStatusBadge(inv)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
 
@@ -464,26 +484,51 @@ export default function Dashboard({ readOnly = false }) {
           {partyDues.length === 0 ? (
             <div className="empty-state">No pending dues. All caught up!</div>
           ) : (
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Party</th>
-                    <th style={{ textAlign: 'right' }}>Due amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {partyDues.map((p, idx) => (
-                    <tr key={p.name || idx}>
-                      <td>{p.name}</td>
-                      <td style={{ textAlign: 'right', color: 'var(--warning)', fontWeight: 600 }}>
-                        {formatCurrency(p.due)}
-                      </td>
+            <>
+              <div className="mobile-cards-wrapper" style={{ gap: '8px' }}>
+                {partyDues.map((p, idx) => (
+                  <div
+                    key={p.name || idx}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '10px 12px',
+                      border: '1px solid var(--border)',
+                      borderRadius: '8px',
+                      background: 'var(--bg)',
+                      gap: '8px',
+                    }}
+                  >
+                    <div style={{ fontWeight: 600, fontSize: '14px' }}>{p.name}</div>
+                    <div style={{ color: 'var(--warning)', fontWeight: 700, fontSize: '14px' }}>
+                      {formatCurrency(p.due)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="desktop-table-wrapper table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Party</th>
+                      <th style={{ textAlign: 'right' }}>Due amount</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {partyDues.map((p, idx) => (
+                      <tr key={p.name || idx}>
+                        <td>{p.name}</td>
+                        <td style={{ textAlign: 'right', color: 'var(--warning)', fontWeight: 600 }}>
+                          {formatCurrency(p.due)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { rowCalc } from '../utils/calculations';
 import { amountToWords } from '../utils/numberToWords';
-import './InvoicePrint.css'; 
+import './InvoicePrint.css';
 import React, { useRef, useState } from 'react';
 
 const BUSINESS_NAME = 'SALON CHAIR WALA';
@@ -39,72 +39,72 @@ export default function InvoicePrint({ invoice, onBack, mode = 'invoice' }) {
   const balance = Number(invoice.total || 0) - paid;
 
   const sheetRef = useRef(null);
-const [sharing, setSharing] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
-async function buildPdfBlob() {
-  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-    import('html2canvas'),
-    import('jspdf'),
-  ]);
+  async function buildPdfBlob() {
+    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+      import('html2canvas'),
+      import('jspdf'),
+    ]);
 
-  const canvas = await html2canvas(sheetRef.current, {
-    scale: 2,
-    backgroundColor: '#ffffff',
-    useCORS: true,
-  });
+    const canvas = await html2canvas(sheetRef.current, {
+      scale: 2,
+      backgroundColor: '#ffffff',
+      useCORS: true,
+    });
 
-  const pdf = new jsPDF('p', 'mm', 'a4');
-  const pageW = pdf.internal.pageSize.getWidth();
-  const pageH = pdf.internal.pageSize.getHeight();
-  const imgH = (canvas.height * pageW) / canvas.width;
-  const img = canvas.toDataURL('image/jpeg', 0.95);
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const imgH = (canvas.height * pageW) / canvas.width;
+    const img = canvas.toDataURL('image/jpeg', 0.95);
 
-  let left = imgH;
-  let pos = 0;
-  pdf.addImage(img, 'JPEG', 0, pos, pageW, imgH);
-  left -= pageH;
-  while (left > 0) {
-    pos -= pageH;
-    pdf.addPage();
+    let left = imgH;
+    let pos = 0;
     pdf.addImage(img, 'JPEG', 0, pos, pageW, imgH);
     left -= pageH;
-  }
-  return pdf.output('blob');
-}
-
-async function handleShare() {
-  try {
-    setSharing(true);
-    const no = docNo === '-' ? docLabel.toLowerCase() : docNo;
-    const fileName = `${docLabel}-${no}.pdf`;
-    const blob = await buildPdfBlob();
-    const file = new File([blob], fileName, { type: 'application/pdf' });
-
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({
-        files: [file],
-        title: `${docLabel} ${no}`,
-        text: `${docLabel} ${no} - ${invoice.partyName} - ${formatCurrency(invoice.total)}`,
-      });
-    } else {
-      // Desktop fallback: PDF download
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      a.click();
-      URL.revokeObjectURL(url);
-      alert('PDF download ho gaya. Ise WhatsApp ya kisi bhi app se bhej sakte hain.');
+    while (left > 0) {
+      pos -= pageH;
+      pdf.addPage();
+      pdf.addImage(img, 'JPEG', 0, pos, pageW, imgH);
+      left -= pageH;
     }
-  } catch (err) {
-    if (err?.name !== 'AbortError') {
-      console.error(err);
-      alert('Share nahi ho paya. Dobara try karein.');
-    }
-  } finally {
-    setSharing(false);
+    return pdf.output('blob');
   }
-}
+
+  async function handleShare() {
+    try {
+      setSharing(true);
+      const no = docNo === '-' ? docLabel.toLowerCase() : docNo;
+      const fileName = `${docLabel}-${no}.pdf`;
+      const blob = await buildPdfBlob();
+      const file = new File([blob], fileName, { type: 'application/pdf' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `${docLabel} ${no}`,
+          text: `${docLabel} ${no} - ${invoice.partyName} - ${formatCurrency(invoice.total)}`,
+        });
+      } else {
+        // Desktop fallback: PDF download
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+        alert('PDF download ho gaya. Ise WhatsApp ya kisi bhi app se bhej sakte hain.');
+      }
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        console.error(err);
+        alert('Share nahi ho paya. Dobara try karein.');
+      }
+    } finally {
+      setSharing(false);
+    }
+  }
 
   // setTimeout ensures React updates the DOM before the print dialog opens
   const handlePrint = () => {
@@ -117,10 +117,10 @@ async function handleShare() {
     <div className="invoice-page">
       {/* Non-printable Toolbar */}
       <div className="print-toolbar no-print">
-        <button className="btn btn-secondary" onClick={onBack}>
+        <button className="btn btn-secondary invoice-back-btn" onClick={onBack}>
           &larr; Back
         </button>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="print-toolbar-actions">
           <button className="btn btn-secondary" onClick={handleShare} disabled={sharing}>
             {sharing ? 'Preparing...' : '📤 Share'}
           </button>
@@ -132,7 +132,7 @@ async function handleShare() {
 
       {/* Printable Invoice Sheet */}
       <div className="invoice-sheet" ref={sheetRef}>
-        
+
         {/* Header Section */}
         <header className="invoice-header">
           <div className="invoice-brand">
@@ -217,9 +217,9 @@ async function handleShare() {
 
         {/* Description / Notes (agar bhari ho to) */}
         {invoice.description && invoice.description.trim() && (
-          <div style={{ margin: '10px 0', fontSize: '12px', lineHeight: '1.5', color: '#374151' }}>
+          <div className="invoice-description">
             <span className="party-label">Description:</span>
-            <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap' }}>{invoice.description}</p>
+            <p className="invoice-description-text">{invoice.description}</p>
           </div>
         )}
 
@@ -278,7 +278,7 @@ async function handleShare() {
           </div>
 
           {/* Signatures */}
-          <div className="invoice-signatures" style={{ flexShrink: 0, marginLeft: '20px' }}>
+          <div className="invoice-signatures">
             <div className="signature-box">
               <p className="sign-for">For {BUSINESS_NAME}</p>
               <div className="sign-line"></div>

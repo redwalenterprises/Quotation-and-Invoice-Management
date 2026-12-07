@@ -7,7 +7,6 @@ function formatCurrency(n) {
   return `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
 }
 
-// Quick filter ke liye From/To range (hamesha asli current date se)
 function getRange(type) {
   const t = new Date();
   let from, to;
@@ -35,7 +34,7 @@ export default function Reports() {
   const initial = getRange('This Month');
   const [fromDate, setFromDate] = useState(initial.from);
   const [toDate, setToDate] = useState(initial.to);
-  const [busy, setBusy] = useState(''); // kaunsa kaam chal raha hai, jaise 'd-view'
+  const [busy, setBusy] = useState('');
 
   useEffect(() => {
     (async () => {
@@ -57,7 +56,6 @@ export default function Reports() {
     [invoices, fromDate, toDate]
   );
 
-  // din ke hisaab se group (preview table ke liye)
   const dayRows = useMemo(() => {
     const map = {};
     filtered.forEach(i => {
@@ -78,13 +76,11 @@ export default function Reports() {
     return generateSalesReportPDF({ invoices: filtered, fromDate, toDate, detailed });
   }
 
-  // View: PDF naye tab me khulta hai (download button nahi)
   async function handleView(detailed) {
     if (filtered.length === 0) {
       alert('Is range me koi sale nahi hai.');
       return;
     }
-    // popup block se bachne ke liye tab pehle hi khol lo, PDF baad me daalenge
     const win = window.open('', '_blank');
     try {
       setBusy(`${detailed ? 'd' : 's'}-view`);
@@ -105,7 +101,6 @@ export default function Reports() {
     }
   }
 
-  // Share: phone/device ka share sheet (WhatsApp etc.), same jaisa invoice me hai
   async function handleShare(detailed) {
     if (filtered.length === 0) {
       alert('Is range me koi sale nahi hai.');
@@ -195,10 +190,10 @@ export default function Reports() {
           >
             <span style={{ fontWeight: 600 }}>{rep.label} (PDF)</span>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button className="btn btn-secondary" disabled={!!busy} onClick={() => handleView(rep.detailed)}>
+              <button type="button" className="btn btn-secondary" disabled={!!busy} onClick={() => handleView(rep.detailed)}>
                 {busy === `${rep.detailed ? 'd' : 's'}-view` ? 'Preparing...' : '👁 View'}
               </button>
-              <button className="btn btn-primary" disabled={!!busy} onClick={() => handleShare(rep.detailed)}>
+              <button type="button" className="btn btn-primary" disabled={!!busy} onClick={() => handleShare(rep.detailed)}>
                 {busy === `${rep.detailed ? 'd' : 's'}-share` ? 'Preparing...' : '📤 Share'}
               </button>
             </div>
@@ -213,37 +208,91 @@ export default function Reports() {
         {dayRows.length === 0 ? (
           <div className="empty-state">Is range me koi sale nahi hai.</div>
         ) : (
-          <div className="table-scroll">
-            <table className="vyapar-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th className="col-right">Bills</th>
-                  <th className="col-right">Total Sales</th>
-                  <th className="col-right">Received</th>
-                  <th className="col-right">Due</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dayRows.map(r => (
-                  <tr key={r.date}>
-                    <td>{r.date.split('-').reverse().join('/')}</td>
-                    <td className="col-right">{r.bills}</td>
-                    <td className="col-right">{formatCurrency(r.total)}</td>
-                    <td className="col-right">{formatCurrency(r.paid)}</td>
-                    <td className="col-right">{formatCurrency(r.total - r.paid)}</td>
+          <>
+            {/* Phone View: Day-wise Sales Cards */}
+            <div className="mobile-cards-wrapper" style={{ gap: '10px' }}>
+              {dayRows.map(r => (
+                <div
+                  key={r.date}
+                  style={{
+                    background: '#fff',
+                    border: '1px solid var(--border)',
+                    borderRadius: '10px',
+                    padding: '12px 14px',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '14px' }}>
+                        {r.date.split('-').reverse().join('/')}
+                      </div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                        Bills: {r.bills}
+                      </div>
+                    </div>
+                    <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--text)' }}>
+                      {formatCurrency(r.total)}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--text-muted)', marginTop: '8px', paddingTop: '8px', borderTop: '1px solid var(--border)' }}>
+                    <span>Received: <strong style={{ color: 'var(--success)' }}>{formatCurrency(r.paid)}</strong></span>
+                    <span>Due: <strong style={{ color: 'var(--warning)' }}>{formatCurrency(r.total - r.paid)}</strong></span>
+                  </div>
+                </div>
+              ))}
+
+              <div
+                style={{
+                  background: '#f8fafc',
+                  border: '1px solid var(--border)',
+                  borderRadius: '10px',
+                  padding: '12px 14px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700 }}>
+                  <span>Grand Total ({filtered.length} bills)</span>
+                  <span>{formatCurrency(total)}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginTop: '6px' }}>
+                  <span>Received: <strong style={{ color: 'var(--success)' }}>{formatCurrency(paid)}</strong></span>
+                  <span>Due: <strong style={{ color: 'var(--warning)' }}>{formatCurrency(due)}</strong></span>
+                </div>
+              </div>
+            </div>
+
+            {/* Desktop View: Existing Table */}
+            <div className="desktop-table-wrapper table-scroll">
+              <table className="vyapar-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th className="col-right">Bills</th>
+                    <th className="col-right">Total Sales</th>
+                    <th className="col-right">Received</th>
+                    <th className="col-right">Due</th>
                   </tr>
-                ))}
-                <tr style={{ fontWeight: 700 }}>
-                  <td>Grand Total</td>
-                  <td className="col-right">{filtered.length}</td>
-                  <td className="col-right">{formatCurrency(total)}</td>
-                  <td className="col-right">{formatCurrency(paid)}</td>
-                  <td className="col-right">{formatCurrency(due)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {dayRows.map(r => (
+                    <tr key={r.date}>
+                      <td>{r.date.split('-').reverse().join('/')}</td>
+                      <td className="col-right">{r.bills}</td>
+                      <td className="col-right">{formatCurrency(r.total)}</td>
+                      <td className="col-right">{formatCurrency(r.paid)}</td>
+                      <td className="col-right">{formatCurrency(r.total - r.paid)}</td>
+                    </tr>
+                  ))}
+                  <tr style={{ fontWeight: 700 }}>
+                    <td>Grand Total</td>
+                    <td className="col-right">{filtered.length}</td>
+                    <td className="col-right">{formatCurrency(total)}</td>
+                    <td className="col-right">{formatCurrency(paid)}</td>
+                    <td className="col-right">{formatCurrency(due)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

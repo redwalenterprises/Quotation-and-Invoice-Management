@@ -88,7 +88,7 @@ export default function PartyList() {
     try {
       setSaving(true);
       const saved = await Store.saveParty({ ...form, id: editing });
-      
+
       await loadData(saved?.id || selectedId);
 
       if (andNew) {
@@ -121,9 +121,9 @@ export default function PartyList() {
   const filteredParties = parties.filter(p =>
     p.name.toLowerCase().includes(search.toLowerCase())
   );
-  
+
   const selectedParty = parties.find(p => p.id === selectedId);
-  
+
   const transactions = selectedParty
     ? invoices.filter(i => i.partyName === selectedParty.name)
     : [];
@@ -136,7 +136,7 @@ export default function PartyList() {
       </div>
 
       {loading ? (
-        <div className="empty-state" style={{ padding: 40 }}>Loading parties...</div>
+        <div className="empty-state party-loading-state">Loading parties...</div>
       ) : (
         <div className="party-split">
           <div className="party-sidebar">
@@ -152,7 +152,7 @@ export default function PartyList() {
               <span>Balance</span>
             </div>
             {filteredParties.length === 0 ? (
-              <div className="empty-state" style={{ padding: 24 }}>No parties found.</div>
+              <div className="empty-state party-empty-pad">No parties found.</div>
             ) : (
               filteredParties.map(p => (
                 <div
@@ -174,10 +174,12 @@ export default function PartyList() {
               <>
                 <div className="party-detail-header">
                   <div>
-                    <h3>
-                      {selectedParty.name}
-                      <button className="icon-btn" onClick={() => openEdit(selectedParty)} title="Edit">✎</button>
-                      <button className="icon-btn" onClick={() => handleDelete(selectedParty.id)} title="Delete" style={{ color: 'red', marginLeft: '8px' }}>🗑</button>
+                    <h3 className="party-detail-title">
+                      <span>{selectedParty.name}</span>
+                      <span className="party-detail-actions">
+                        <button className="icon-btn" onClick={() => openEdit(selectedParty)} title="Edit">✎</button>
+                        <button className="icon-btn party-delete-icon-btn" onClick={() => handleDelete(selectedParty.id)} title="Delete">🗑</button>
+                      </span>
                     </h3>
                     {selectedParty.phone && (
                       <>
@@ -193,32 +195,53 @@ export default function PartyList() {
                   {transactions.length === 0 ? (
                     <div className="empty-state">No transactions yet for this party.</div>
                   ) : (
-                    <div className="table-scroll">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Type</th>
-                            <th>Number</th>
-                            <th>Date</th>
-                            <th style={{ textAlign: 'right' }}>Total</th>
-                            <th style={{ textAlign: 'right' }}>Balance</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {transactions.map(t => (
-                            <tr key={t.id}>
-                              <td>Sale</td>
-                              <td>{t.invoiceNo}</td>
-                              <td>{t.date}</td>
-                              <td style={{ textAlign: 'right' }}>{formatCurrency(t.total)}</td>
-                              <td style={{ textAlign: 'right' }}>
-                                {formatCurrency(Number(t.total || 0) - Number(t.paidAmount || 0))}
-                              </td>
+                    <>
+                      <div className="desktop-table-wrapper table-scroll">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Type</th>
+                              <th>Number</th>
+                              <th>Date</th>
+                              <th style={{ textAlign: 'right' }}>Total</th>
+                              <th style={{ textAlign: 'right' }}>Balance</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          </thead>
+                          <tbody>
+                            {transactions.map(t => (
+                              <tr key={t.id}>
+                                <td>Sale</td>
+                                <td>{t.invoiceNo}</td>
+                                <td>{t.date}</td>
+                                <td style={{ textAlign: 'right' }}>{formatCurrency(t.total)}</td>
+                                <td style={{ textAlign: 'right' }}>
+                                  {formatCurrency(Number(t.total || 0) - Number(t.paidAmount || 0))}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div className="mobile-cards-wrapper party-tx-mobile-list">
+                        {transactions.map(t => {
+                          const txBal = Number(t.total || 0) - Number(t.paidAmount || 0);
+                          return (
+                            <div key={t.id} className="billed-item-card party-tx-mobile-card">
+                              <div className="card-row-top">
+                                <span className="item-tag">Sale</span>
+                                <span className="item-title">#{t.invoiceNo || '-'}</span>
+                                <span className="item-price">{formatCurrency(t.total)}</span>
+                              </div>
+                              <div className="card-row-sub">
+                                <span>{t.date}</span>
+                                <span>Bal: {formatCurrency(txBal)}</span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </>
                   )}
                 </div>
               </>
@@ -363,11 +386,11 @@ export default function PartyList() {
 
             {activeTab === 'Additional Fields' && (
               <div className="modal-tab-content">
-                <p className="text-muted" style={{ fontSize: 13 }}>No additional fields yet.</p>
+                <p className="text-muted party-no-extra-msg">No additional fields yet.</p>
               </div>
             )}
 
-            <div className="modal-footer">
+            <div className="modal-footer party-modal-footer">
               <button className="btn btn-secondary" onClick={() => setShowModal(false)} disabled={saving}>Cancel</button>
               <button className="btn btn-secondary" onClick={() => handleSave(true)} disabled={saving}>
                 {saving ? 'Saving...' : 'Save & New'}

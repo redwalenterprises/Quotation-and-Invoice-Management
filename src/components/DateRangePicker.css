@@ -30,3 +30,49 @@
   padding: 0 18px;
 }
 
+/* ======= MOBILE VIEW (Desktop untouched) ======= */
+@media (max-width: 768px) {
+  .drp {
+    display: block;
+    width: 100%;
+  }
+
+  .drp-chip {
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+    padding: 10px 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+
+  .drp-pop {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: 100%;
+    z-index: 160;
+    padding: 12px;
+  }
+
+  .drp-inputs {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .drp-inputs input {
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .drp-head button {
+    min-height: 38px;
+    padding: 6px 10px;
+  }
+
+  .drp-day {
+    height: 38px;
+    font-size: 13px;
+  }
+}

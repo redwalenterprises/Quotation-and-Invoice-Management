@@ -19,14 +19,13 @@ const NAV_ITEMS = [
   { key: 'reports', label: 'Reports', icon: '📑' },
 ];
 
-
 export default function App() {
-  const [session, setSession] = useState(undefined); 
+  const [session, setSession] = useState(undefined);
   const [activeNav, setActiveNav] = useState('quotation');
   const [view, setView] = useState('list');
-  const [printInvoiceData, setPrintInvoiceData] = useState(null); 
+  const [printInvoiceData, setPrintInvoiceData] = useState(null);
   const [printQuotationData, setPrintQuotationData] = useState(null);
-  const [editingId, setEditingId] = useState(null); 
+  const [editingId, setEditingId] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [convertFromId, setConvertFromId] = useState(null);
 
@@ -47,7 +46,7 @@ export default function App() {
     setView('list');
     setEditingId(null);
     setConvertFromId(null);
-    setSidebarOpen(false); 
+    setSidebarOpen(false);
   }
 
   async function handleLogout() {
@@ -66,11 +65,9 @@ export default function App() {
           <QuotationForm
             mode="quotation"
             editingId={editingId}
-            // Employee (viewer) estimates me add/edit/delete kar sakta hai
             readOnly={false}
             onCancel={() => { setView('list'); setEditingId(null); }}
             onSaved={(saved) => {
-              // Save hote hi estimate ka PDF/print view dikhao
               setEditingId(null);
               if (saved) { setPrintQuotationData(saved); setView('print'); }
               else { setView('list'); }
@@ -125,7 +122,6 @@ export default function App() {
         );
       }
       if (view === 'print') {
-        // FIX 2: Ab directly state wala fresh data InvoicePrint ko bhejenge
         return <InvoicePrint invoice={printInvoiceData} onBack={() => setView('list')} />;
       }
       return (
@@ -133,20 +129,19 @@ export default function App() {
           readOnly={readOnly}
           onCreateNew={() => { setEditingId(null); setView('form'); }}
           onEdit={(id) => { setEditingId(id); setView('form'); }}
-          // FIX 3: onView par click karte hi fresh data mangwayenge (async/await ka use karke)
-          onView={async (id) => { 
+          onView={async (id) => {
             const freshData = await Store.getInvoice(id);
-            setPrintInvoiceData(freshData); 
-            setView('print'); 
+            setPrintInvoiceData(freshData);
+            setView('print');
           }}
         />
       );
     }
 
     if (activeNav === 'dashboard') {
-      return <Dashboard readOnly={readOnly}/>;
+      return <Dashboard readOnly={readOnly} />;
     }
-    
+
     if (activeNav === 'reports' && !readOnly) {
       return <Reports />;
     }
@@ -166,6 +161,7 @@ export default function App() {
     <div className="app">
       <header className="mobile-topbar">
         <button
+          type="button"
           className="hamburger-btn"
           aria-label="Open menu"
           onClick={() => setSidebarOpen(true)}
@@ -185,6 +181,7 @@ export default function App() {
         <div className="sidebar-logo-row">
           <div className="sidebar-logo">BizManager</div>
           <button
+            type="button"
             className="sidebar-close-btn"
             aria-label="Close menu"
             onClick={() => setSidebarOpen(false)}
@@ -196,6 +193,7 @@ export default function App() {
           {navItems.map(item => (
             <button
               key={item.key}
+              type="button"
               className={`nav-item ${activeNav === item.key ? 'active' : ''}`}
               onClick={() => goToNav(item.key)}
             >
@@ -203,7 +201,12 @@ export default function App() {
               {item.label}
             </button>
           ))}
-          <button className="nav-item" onClick={handleLogout} style={{ marginTop: 'auto', color: 'rgba(255,255,255,0.6)' }}>
+          <button
+            type="button"
+            className="nav-item"
+            onClick={handleLogout}
+            style={{ marginTop: 'auto', color: 'rgba(255,255,255,0.6)' }}
+          >
             <span className="nav-item-icon">🚪</span>
             Logout
           </button>
@@ -216,6 +219,7 @@ export default function App() {
         {navItems.map(item => (
           <button
             key={item.key}
+            type="button"
             className={`bottom-tab-item ${activeNav === item.key ? 'active' : ''}`}
             onClick={() => goToNav(item.key)}
           >

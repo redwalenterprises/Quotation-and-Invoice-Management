@@ -313,3 +313,131 @@
     overflow: visible;
   }
 }
+
+/* ======= MOBILE VIEW (Screen only, desktop & print untouched) ======= */
+@media screen and (max-width: 768px) {
+  .invoice-page {
+    padding: 14px 12px 24px;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .print-toolbar {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .print-toolbar > div {
+    display: flex;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .print-toolbar .btn {
+    min-height: 44px;
+  }
+
+  .print-toolbar > div .btn {
+    flex: 1;
+  }
+
+  .invoice-sheet {
+    padding: 16px 14px;
+    border-radius: 8px;
+    max-width: 100%;
+  }
+
+  /* Header */
+  .invoice-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding-bottom: 0.75rem;
+  }
+
+  .invoice-business-name {
+    font-size: 1.25rem;
+  }
+
+  .invoice-logo {
+    max-height: 48px;
+  }
+
+  .invoice-title-bar {
+    padding: 0.65rem 0;
+    margin-bottom: 1.25rem;
+  }
+
+  .invoice-title {
+    font-size: 1.3rem;
+  }
+
+  /* Bill To & Invoice Details stack */
+  .invoice-parties {
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 1.25rem;
+  }
+
+  .align-right {
+    text-align: left;
+  }
+
+  /* Table smooth horizontal scroll */
+  .table-container {
+    margin-bottom: 1.25rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .invoice-table {
+    min-width: 580px;
+    font-size: 0.82rem;
+  }
+
+  .invoice-table th,
+  .invoice-table td {
+    padding: 0.55rem 0.45rem;
+  }
+
+  /* Amount in words & Summary stack */
+  .invoice-footer {
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 1.25rem;
+  }
+
+  .amount-words,
+  .invoice-summary {
+    flex: none;
+    width: 100%;
+    padding: 0.9rem;
+  }
+
+  /* Terms & Signature stack */
+  .invoice-bottom-section {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+    padding-top: 1rem;
+  }
+
+  .invoice-terms {
+    padding-right: 0;
+  }
+
+  .invoice-signatures {
+    flex: none;
+    width: 100%;
+    margin-left: 0 !important;
+    justify-content: flex-end;
+  }
+
+  .signature-box {
+    width: 180px;
+  }
+
+  .sign-for {
+    margin-bottom: 2.5rem;
+  }
+}

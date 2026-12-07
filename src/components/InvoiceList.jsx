@@ -6,7 +6,6 @@ function formatCurrency(n) {
   return `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
 }
 
-
 function SearchIcon() {
   return (
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -15,7 +14,6 @@ function SearchIcon() {
     </svg>
   );
 }
-
 
 function PrintIcon() {
   return (
@@ -38,8 +36,6 @@ const COLUMNS = [
   { label: 'Balance', key: 'balance' },
 ];
 
-// Compute a From/To date range for a given quick-filter label, anchored to
-// the REAL current date (not a hardcoded one) so new records always show up.
 function getMonthRange(type) {
   const today = new Date();
   let from, to;
@@ -53,7 +49,6 @@ function getMonthRange(type) {
     from = new Date(today.getFullYear(), 0, 1);
     to = new Date(today.getFullYear(), 11, 31);
   } else {
-    // This Month (default)
     from = new Date(today.getFullYear(), today.getMonth(), 1);
     to = new Date(today.getFullYear(), today.getMonth() + 1, 0);
   }
@@ -97,6 +92,7 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
   async function loadData() {
     setLoading(true);
     const data = await Store.getInvoices(true);
@@ -129,7 +125,6 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
 
   const activeInvoices = filteredInvoices.filter(i => !i.cancelled);
 
-
   const total = activeInvoices.reduce((sum, i) => sum + Number(i.total || 0), 0);
   const paid = activeInvoices.reduce((sum, i) => sum + Number(i.paidAmount || 0), 0);
   const due = total - paid;
@@ -157,7 +152,6 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
       ];
     });
     const csv = [header, ...rows].map(r => r.map(esc).join(',')).join('\r\n');
-    // BOM taaki Excel me Hindi/₹ sahi dikhe
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -179,7 +173,7 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
     await loadData();
   }
 
-    async function handleCancel(id, e) {
+  async function handleCancel(id, e) {
     e.stopPropagation();
     setOpenMenuId(null);
     if (readOnly) return;
@@ -264,6 +258,7 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
               ))}
             </select>
             <button
+              type="button"
               onClick={(e) => { e.stopPropagation(); setFilters(prev => ({ ...prev, [key]: '' })); setActiveFilterPopup(null); }}
               style={{ width: '100%', padding: '6px', backgroundColor: '#fee2e2', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', color: '#dc2626', fontWeight: '600' }}
             >
@@ -290,10 +285,10 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
 
   return (
     <div className="page">
-      <div className="page-header">
+      <div className="page-header sales-page-header">
         <h2>Sales</h2>
         {!readOnly && (
-          <button className="btn btn-primary" onClick={onCreateNew}>+ Add Sale</button>
+          <button type="button" className="btn btn-primary" onClick={onCreateNew}>+ Add Sale</button>
         )}
       </div>
 
@@ -332,9 +327,9 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
         <div className="table-toolbar">
           <h3>Transactions</h3>
           <div className="table-toolbar-icons">
-            <button className="table-icon-btn" onClick={() => setShowSearch(!showSearch)} title="Search"><SearchIcon /></button>
-            <button className="table-icon-btn xls-icon" title="Export to Excel (CSV)" onClick={handleExportCSV}>XLS</button>
-            <button className="table-icon-btn" title="Print" onClick={() => window.print()}><PrintIcon /></button>
+            <button type="button" className="table-icon-btn" onClick={() => setShowSearch(!showSearch)} title="Search"><SearchIcon /></button>
+            <button type="button" className="table-icon-btn xls-icon" title="Export to Excel (CSV)" onClick={handleExportCSV}>XLS</button>
+            <button type="button" className="table-icon-btn" title="Print" onClick={() => window.print()}><PrintIcon /></button>
           </div>
         </div>
 
@@ -352,36 +347,53 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
         {filteredInvoices.length === 0 ? (
           <div className="empty-state">No sales yet. Create your first sale or convert a quotation.</div>
         ) : (
-          <div className="table-scroll">
-            <table className="vyapar-table">
-              <thead>
-                <tr>
-                  {COLUMNS.map(col =>
-                    renderFilterHeader(col.label, col.key, col.key === 'total' || col.key === 'balance')
-                  )}
-                  <th>Payment Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredInvoices.map(inv => {
-                  const balance = Number(inv.total || 0) - Number(inv.paidAmount || 0);
-                  return (
-                    <tr key={inv.id} onClick={() => (readOnly || inv.cancelled ? onView?.(inv.id) : onEdit?.(inv.id))} style={{ cursor: 'pointer', ...(inv.cancelled ? { color: '#9ca3af' } : {}) }}>
-                      <td>{inv.date?.split('-').reverse().join('/')}</td>
-                      <td>{inv.invoiceNo}</td>
-                      <td>{inv.partyName}</td>
-                      <td>{inv.partyPhone}</td>
-                      <td>Sale</td>
-                      <td>{inv.paymentType || 'Cash'}</td>
-                      <td className="col-right">{formatCurrency(inv.total)}</td>
-                      <td className="col-right">{inv.cancelled ? '—' : formatCurrency(balance)}</td>
-                      <td>
+          <>
+            {/* Phone View: Clean Mobile Cards */}
+            <div className="mobile-cards-wrapper" style={{ gap: '10px' }}>
+              {filteredInvoices.map(inv => {
+                const balance = Number(inv.total || 0) - Number(inv.paidAmount || 0);
+                return (
+                  <div
+                    key={inv.id}
+                    onClick={() => (readOnly || inv.cancelled ? onView?.(inv.id) : onEdit?.(inv.id))}
+                    style={{
+                      background: '#fff',
+                      border: '1px solid var(--border)',
+                      borderRadius: '10px',
+                      padding: '14px',
+                      marginBottom: '10px',
+                      cursor: 'pointer',
+                      opacity: inv.cancelled ? 0.72 : 1,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--text)' }}>
+                          {inv.partyName || 'Walk-in Party'}
+                        </div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                          #{inv.invoiceNo} • {inv.date?.split('-').reverse().join('/')}
+                        </div>
+                        {inv.partyPhone && (
+                          <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                            {inv.partyPhone}
+                          </div>
+                        )}
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--text)' }}>
+                          {formatCurrency(inv.total)}
+                        </div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                          Bal: {inv.cancelled ? '—' : formatCurrency(balance)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', paddingTop: '10px', borderTop: '1px solid var(--border)', flexWrap: 'wrap', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         {inv.cancelled ? (
-                          <>
-                            <span className="status-badge" style={{ background: '#e5e7eb', color: '#6b7280' }}>Cancelled</span>
-                            {inv.cancelReason && <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>{inv.cancelReason}</div>}
-                          </>
+                          <span className="status-badge" style={{ background: '#e5e7eb', color: '#6b7280' }}>Cancelled</span>
                         ) : (
                           <span className={`status-badge ${
                             inv.paymentStatus === 'Paid' ? 'status-converted' :
@@ -390,55 +402,156 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
                             {inv.paymentStatus}
                           </span>
                         )}
-                      </td>
-                      <td style={{ position: 'relative', textAlign: 'center' }}>
-                        <button
-                          className="icon-btn dots-btn"
-                          onClick={(e) => toggleMenu(inv.id, e)}
-                        >
-                          ⋮
-                        </button>
+                        <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                          {inv.paymentType || 'Cash'}
+                        </span>
+                      </div>
 
-                        {openMenuId === inv.id && (
-                          <div className="row-menu" ref={menuRef} onClick={e => e.stopPropagation()}>
-                            <button className="row-menu-item" onClick={(e) => { e.stopPropagation(); setOpenMenuId(null); onView?.(inv.id); }}>
-                              {readOnly ? 'View / share' : 'View / print'}
-                            </button>
-                            {!readOnly && (
-                              <>
-                                {!inv.cancelled && (
-                                  <button className="row-menu-item" onClick={(e) => { e.stopPropagation(); setOpenMenuId(null); onEdit?.(inv.id); }}>
-                                    Edit
-                                  </button>
-                                )}
-                                {!inv.cancelled && inv.paymentStatus !== 'Paid' && (
-                                  <button className="row-menu-item" onClick={(e) => handleMarkPaid(inv.id, e)}>
-                                    Mark paid
-                                  </button>
-                                )}
-                                {inv.cancelled ? (
-                                  <button className="row-menu-item" onClick={(e) => handleRestore(inv.id, e)}>
-                                    Restore (undo cancel)
-                                  </button>
-                                ) : (
-                                  <button className="row-menu-item" onClick={(e) => handleCancel(inv.id, e)}>
-                                    Cancel sale
-                                  </button>
-                                )}
-                                <button className="row-menu-item row-menu-danger" onClick={(e) => handleDelete(inv.id, e)}>
-                                  Delete
-                                </button>
-                              </>
+                      <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="link-btn"
+                          onClick={(e) => { e.stopPropagation(); onView?.(inv.id); }}
+                        >
+                          {readOnly ? 'View / share' : 'View / print'}
+                        </button>
+                        {!readOnly && (
+                          <>
+                            {!inv.cancelled && (
+                              <button
+                                type="button"
+                                className="link-btn"
+                                onClick={(e) => { e.stopPropagation(); onEdit?.(inv.id); }}
+                              >
+                                Edit
+                              </button>
                             )}
-                          </div>
+                            {!inv.cancelled && inv.paymentStatus !== 'Paid' && (
+                              <button
+                                type="button"
+                                className="link-btn"
+                                style={{ color: 'var(--success)' }}
+                                onClick={(e) => handleMarkPaid(inv.id, e)}
+                              >
+                                Mark paid
+                              </button>
+                            )}
+                            {inv.cancelled ? (
+                              <button type="button" className="link-btn" onClick={(e) => handleRestore(inv.id, e)}>
+                                Restore
+                              </button>
+                            ) : (
+                              <button type="button" className="link-btn" onClick={(e) => handleCancel(inv.id, e)}>
+                                Cancel
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="link-btn"
+                              style={{ color: 'var(--danger, #EB5757)' }}
+                              onClick={(e) => handleDelete(inv.id, e)}
+                            >
+                              Delete
+                            </button>
+                          </>
                         )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop View: Existing Spreadsheet Table */}
+            <div className="desktop-table-wrapper table-scroll">
+              <table className="vyapar-table">
+                <thead>
+                  <tr>
+                    {COLUMNS.map(col =>
+                      renderFilterHeader(col.label, col.key, col.key === 'total' || col.key === 'balance')
+                    )}
+                    <th>Payment Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredInvoices.map(inv => {
+                    const balance = Number(inv.total || 0) - Number(inv.paidAmount || 0);
+                    return (
+                      <tr key={inv.id} onClick={() => (readOnly || inv.cancelled ? onView?.(inv.id) : onEdit?.(inv.id))} style={{ cursor: 'pointer', ...(inv.cancelled ? { color: '#9ca3af' } : {}) }}>
+                        <td>{inv.date?.split('-').reverse().join('/')}</td>
+                        <td>{inv.invoiceNo}</td>
+                        <td>{inv.partyName}</td>
+                        <td>{inv.partyPhone}</td>
+                        <td>Sale</td>
+                        <td>{inv.paymentType || 'Cash'}</td>
+                        <td className="col-right">{formatCurrency(inv.total)}</td>
+                        <td className="col-right">{inv.cancelled ? '—' : formatCurrency(balance)}</td>
+                        <td>
+                          {inv.cancelled ? (
+                            <>
+                              <span className="status-badge" style={{ background: '#e5e7eb', color: '#6b7280' }}>Cancelled</span>
+                              {inv.cancelReason && <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>{inv.cancelReason}</div>}
+                            </>
+                          ) : (
+                            <span className={`status-badge ${
+                              inv.paymentStatus === 'Paid' ? 'status-converted' :
+                              inv.paymentStatus === 'Partial' ? 'status-partial' : 'status-open'
+                            }`}>
+                              {inv.paymentStatus}
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ position: 'relative', textAlign: 'center' }}>
+                          <button
+                            type="button"
+                            className="icon-btn dots-btn"
+                            onClick={(e) => toggleMenu(inv.id, e)}
+                          >
+                            ⋮
+                          </button>
+
+                          {openMenuId === inv.id && (
+                            <div className="row-menu" ref={menuRef} onClick={e => e.stopPropagation()}>
+                              <button type="button" className="row-menu-item" onClick={(e) => { e.stopPropagation(); setOpenMenuId(null); onView?.(inv.id); }}>
+                                {readOnly ? 'View / share' : 'View / print'}
+                              </button>
+                              {!readOnly && (
+                                <>
+                                  {!inv.cancelled && (
+                                    <button type="button" className="row-menu-item" onClick={(e) => { e.stopPropagation(); setOpenMenuId(null); onEdit?.(inv.id); }}>
+                                      Edit
+                                    </button>
+                                  )}
+                                  {!inv.cancelled && inv.paymentStatus !== 'Paid' && (
+                                    <button type="button" className="row-menu-item" onClick={(e) => handleMarkPaid(inv.id, e)}>
+                                      Mark paid
+                                    </button>
+                                  )}
+                                  {inv.cancelled ? (
+                                    <button type="button" className="row-menu-item" onClick={(e) => handleRestore(inv.id, e)}>
+                                      Restore (undo cancel)
+                                    </button>
+                                  ) : (
+                                    <button type="button" className="row-menu-item" onClick={(e) => handleCancel(inv.id, e)}>
+                                      Cancel sale
+                                    </button>
+                                  )}
+                                  <button type="button" className="row-menu-item row-menu-danger" onClick={(e) => handleDelete(inv.id, e)}>
+                                    Delete
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>
