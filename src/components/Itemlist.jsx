@@ -148,7 +148,7 @@ export default function ItemList() {
                 onClick={() => setSelectedId(item.id)}
               >
                 <span>{item.name}</span>
-                <span style={{ color: Number(item.stock) < 0 ? 'var(--danger, #EB5757)' : 'var(--success)' }}>
+                <span style={{ color: Number(item.stock) < 0 ? 'var(--danger, #E11D48)' : 'var(--success)' }}>
                   {item.stock || 0}
                 </span>
               </div>
@@ -173,7 +173,7 @@ export default function ItemList() {
                   </p>
                 </div>
                 <div className="item-stock-info">
-                  <p>Stock quantity: <strong style={{ color: stockQty < 0 ? 'var(--danger, #EB5757)' : 'inherit' }}>{stockQty}</strong></p>
+                  <p>Stock quantity: <strong style={{ color: stockQty < 0 ? 'var(--danger, #E11D48)' : 'inherit' }}>{stockQty}</strong></p>
                   <p>Stock value: <strong>{formatCurrency(stockValue)}</strong></p>
                 </div>
               </div>

@@ -438,12 +438,12 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
           {readOnly ? `View ${entityLabel}` : isEditing ? `Edit ${entityLabel}` : entityLabel}
         </h2>
         <div className="payment-toggle">
-          <span style={{ color: !isCash ? '#1976d2' : '#666' }}>Credit</span>
+          <span style={{ color: !isCash ? 'var(--accent)' : '#666' }}>Credit</span>
           <label className="toggle-switch">
             <input type="checkbox" checked={isCash} onChange={e => setIsCash(e.target.checked)} disabled={readOnly} />
             <span className="slider"></span>
           </label>
-          <span style={{ color: isCash ? '#1976d2' : '#666' }}>Cash</span>
+          <span style={{ color: isCash ? 'var(--accent)' : '#666' }}>Cash</span>
         </div>
       </div>
 

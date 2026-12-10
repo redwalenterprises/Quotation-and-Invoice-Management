@@ -12,11 +12,23 @@ import './App.css';
 import { isViewer } from './utils/roles';
 import Reports from './components/Reports';
 
+const ICON_PATHS = {
+  dashboard: <><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>,
+  sales: <><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z" /><path d="M9 8h6M9 12h6" /></>,
+  estimate: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></>,
+  reports: <><path d="M3 3v18h18" /><path d="M7 15v-4M12 15V7M17 15v-6" /></>,
+  logout: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5M21 12H9" /></>,
+};
+
+const Icon = ({ name }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">{ICON_PATHS[name]}</svg>
+);
+
 const NAV_ITEMS = [
-  { key: 'dashboard', label: 'Dashboard', icon: '📊' },
-  { key: 'invoice', label: 'Sales', icon: '🧾' },
-  { key: 'quotation', label: 'Estimate', icon: '📝' },
-  { key: 'reports', label: 'Reports', icon: '📑' },
+  { key: 'dashboard', label: 'Dashboard', icon: <Icon name="dashboard" /> },
+  { key: 'invoice', label: 'Sales', icon: <Icon name="sales" /> },
+  { key: 'quotation', label: 'Estimate', icon: <Icon name="estimate" /> },
+  { key: 'reports', label: 'Reports', icon: <Icon name="reports" /> },
 ];
 
 export default function App() {
@@ -207,7 +219,7 @@ export default function App() {
             onClick={handleLogout}
             style={{ marginTop: 'auto', color: 'rgba(255,255,255,0.6)' }}
           >
-            <span className="nav-item-icon">🚪</span>
+            <span className="nav-item-icon"><Icon name="logout" /></span>
             Logout
           </button>
         </nav>

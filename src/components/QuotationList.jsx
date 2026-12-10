@@ -34,6 +34,18 @@ function shiftDays(ymd, n) {
   return toYMD(d);
 }
 
+const svgProps = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
+const IconDownload = () => (<svg {...svgProps}><path d="M12 3v12" /><path d="M7 11l5 5 5-5" /><path d="M5 21h14" /></svg>);
+const IconPlus = () => (<svg {...svgProps}><path d="M12 5v14M5 12h14" /></svg>);
+const IconChevronRight = () => (<svg {...svgProps} width={14} height={14}><path d="M9 6l6 6-6 6" /></svg>);
+const IconTrend = ({ down }) => (
+  <svg {...svgProps} width={14} height={14}>
+    {down ? <><path d="M3 7l6 6 4-4 8 8" /><path d="M15 17h6v-6" /></> : <><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></>}
+  </svg>
+);
+const IconCheckCircle = () => (<svg {...svgProps}><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.7 2.7L16 9.8" /></svg>);
+const IconClock = () => (<svg {...svgProps}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>);
+
 export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, readOnly = false, canConvert = true }) {
   const [quotations, setQuotations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -41,6 +53,7 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
   const [filters, setFilters] = useState({});
   const [activeFilterPopup, setActiveFilterPopup] = useState(null);
   const [search, setSearch] = useState('');
+  const [statusTab, setStatusTab] = useState('All');
   const [dateRangeType, setDateRangeType] = useState('This Month');
   const defaultRange = getMonthRange('This Month');
   const [fromDate, setFromDate] = useState(defaultRange.from);
@@ -103,7 +116,7 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
     onEdit?.(id);
   }
 
-  const filteredQuotations = quotations.filter(q => {
+  const baseQuotations = quotations.filter(q => {
     const matchesDateRange = (!fromDate || q.date >= fromDate) && (!toDate || q.date <= toDate);
     if (!matchesDateRange) return false;
     const s = search.trim().toLowerCase();
@@ -127,13 +140,51 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
     });
   });
 
-  const activeQuotations = filteredQuotations.filter(q => !q.cancelled);
+  const activeQuotations = baseQuotations.filter(q => !q.cancelled);
+  const convertedCount = activeQuotations.filter(q => q.status === 'Converted').length;
+  const openCount = activeQuotations.length - convertedCount;
+
+  const filteredQuotations = baseQuotations.filter(q => {
+    if (statusTab === 'All') return true;
+    if (q.cancelled) return false;
+    return statusTab === 'Converted' ? q.status === 'Converted' : q.status !== 'Converted';
+  });
+
+  function handleExportCSV() {
+    if (filteredQuotations.length === 0) {
+      alert('Is range me koi estimate nahi hai.');
+      return;
+    }
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = ['Date', 'Reference No', 'Party Name', 'Phone', 'Amount', 'Balance', 'Status'];
+    const rows = filteredQuotations.map(q => [
+      q.date?.split('-').reverse().join('/'),
+      q.refNo,
+      q.partyName,
+      q.partyPhone,
+      Number(q.total || 0),
+      balanceOf(q),
+      statusOf(q),
+    ]);
+    const csv = [header, ...rows].map(r => r.map(esc).join(',')).join('\r\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `estimates_${fromDate || 'start'}_to_${toDate || 'end'}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
 
   const total = activeQuotations.reduce((sum, q) => sum + Number(q.total || 0), 0);
   const converted = activeQuotations
     .filter(q => q.status === 'Converted')
     .reduce((sum, q) => sum + Number(q.total || 0), 0);
   const open = total - converted;
+  const convPct = total > 0 ? (converted / total) * 100 : 0;
+  const openPct = total > 0 ? (open / total) * 100 : 0;
 
   let growth = null;
   if (fromDate && toDate) {
@@ -179,9 +230,9 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
           {label}
           <svg
             onClick={(e) => { e.stopPropagation(); setActiveFilterPopup(isPopupOpen ? null : key); }}
-            style={{ cursor: 'pointer', fill: isActive ? '#2563eb' : 'none' }}
+            style={{ cursor: 'pointer', fill: isActive ? '#7C3AED' : 'none' }}
             width="14" height="14" viewBox="0 0 24 24"
-            stroke={isActive ? '#2563eb' : '#a0a0a0'}
+            stroke={isActive ? '#7C3AED' : '#a0a0a0'}
             strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
           >
             <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
@@ -231,13 +282,26 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
 
   return (
     <div className="page">
+      <nav className="breadcrumb" aria-label="Breadcrumb">
+        <span>BizManager</span>
+        <IconChevronRight />
+        <span className="breadcrumb-current">Estimates &amp; Quotations</span>
+      </nav>
+
       <div className="page-header sales-page-header">
-        <h2>Estimate/Quotation</h2>
-        <button type="button" className="btn btn-primary" onClick={onCreateNew}>+ Add Estimate</button>
+        <h2>Estimate / Quotation</h2>
+        <div className="header-actions">
+          <button type="button" className="btn btn-export" onClick={handleExportCSV}>
+            <IconDownload /> Export
+          </button>
+          <button type="button" className="btn btn-primary btn-with-icon" onClick={onCreateNew}>
+            <IconPlus /> Add Estimate
+          </button>
+        </div>
       </div>
 
       <div className="filter-bar">
-        <span className="filter-label" style={{ marginRight: '10px', fontWeight: '500' }}>Filter by :</span>
+        <span className="filter-label">Filter by:</span>
         <select
           className="pill-select"
           value={dateRangeType}
@@ -259,24 +323,67 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
             setDateRangeType('Custom');
           }}
         />
+
+        <div className="seg-tabs" role="tablist" aria-label="Filter by status">
+          {[
+            { key: 'All', label: 'All', count: baseQuotations.length },
+            { key: 'Open', label: 'Open', count: openCount },
+            { key: 'Converted', label: 'Converted', count: convertedCount },
+          ].map(t => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={statusTab === t.key}
+              className={`seg-tab ${statusTab === t.key ? 'active' : ''}`}
+              onClick={() => setStatusTab(t.key)}
+            >
+              {t.label} ({t.count})
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="stat-card">
-        <div className="stat-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <div>
-            <p className="stat-label">Total Quotations</p>
-            <p className="stat-value">{formatCurrency(total)}</p>
-          </div>
-          <div className="stat-growth" style={{ textAlign: 'right' }}>
-            <span className="growth-badge" style={{ background: growth === null ? '#f3f4f6' : growth >= 0 ? '#dcfce7' : '#fee2e2', color: growth === null ? '#6b7280' : growth >= 0 ? '#15803d' : '#dc2626', padding: '2px 6px', borderRadius: '4px', fontSize: '12px' }}>
-              {growth === null ? '—' : `${Math.abs(growth).toFixed(0)}% ${growth >= 0 ? '↗' : '↘'}`}
+      <div className="dashboard-stats-row estimate-stats">
+        <div className="stat-card">
+          <div className="est-card-top">
+            <span className="est-label">Total Quotations</span>
+            <span className={`est-growth ${growth === null ? 'neutral' : growth >= 0 ? 'up' : 'down'}`}>
+              {growth === null ? '—' : <><IconTrend down={growth < 0} /> {Math.abs(growth).toFixed(0)}%</>}
             </span>
-            <div className="growth-text" style={{ fontSize: '10px', color: '#888', marginTop: '4px' }}>vs previous period</div>
+          </div>
+          <p className="est-value">{formatCurrency(total)}</p>
+          <div className="est-foot">
+            <span className="est-muted">vs previous period</span>
+            <span className="est-count">{activeQuotations.length} Estimates</span>
           </div>
         </div>
-        <p className="stat-sub">
-          Converted: {formatCurrency(converted)} &nbsp;|&nbsp; Open: {formatCurrency(open)}
-        </p>
+
+        <div className="stat-card">
+          <div className="est-card-top">
+            <span className="est-label">Converted to Sales</span>
+            <span className="est-icon green"><IconCheckCircle /></span>
+          </div>
+          <p className="est-value">{formatCurrency(converted)}</p>
+          <div className="est-foot">
+            <span className="est-rate green">{convPct.toFixed(1)}% Conversion Rate</span>
+            <span className="est-muted">{convertedCount} Invoices</span>
+          </div>
+          <div className="est-bar"><div className="est-bar-fill green" style={{ width: `${convPct}%` }} /></div>
+        </div>
+
+        <div className="stat-card">
+          <div className="est-card-top">
+            <span className="est-label">Open Balance</span>
+            <span className="est-icon amber"><IconClock /></span>
+          </div>
+          <p className="est-value">{formatCurrency(open)}</p>
+          <div className="est-foot">
+            <span className="est-rate amber">{openPct.toFixed(1)}% Pending Approval</span>
+            <span className="est-muted">{openCount} Quotes</span>
+          </div>
+          <div className="est-bar"><div className="est-bar-fill amber" style={{ width: `${openPct}%` }} /></div>
+        </div>
       </div>
 
       <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '16px' }}>
@@ -379,7 +486,7 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
                           <button
                             type="button"
                             className="link-btn"
-                            style={{ color: 'var(--danger, #EB5757)' }}
+                            style={{ color: 'var(--danger, #E11D48)' }}
                             onClick={(e) => handleDelete(q.id, e)}
                           >
                             Delete
@@ -431,7 +538,7 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
                             {q.cancelReason && <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>{q.cancelReason}</div>}
                           </>
                         ) : (
-                          <span style={{ color: '#2F80ED', textDecoration: 'none' }} className={`status-badge ${q.status === 'Converted' ? 'status-converted' : 'status-open'}`}>
+                          <span style={{ textDecoration: 'none' }} className={`status-badge ${q.status === 'Converted' ? 'status-converted' : 'status-open'}`}>
                             {q.status}
                           </span>
                         )}
@@ -466,7 +573,7 @@ export default function QuotationList({ onCreateNew, onConvert, onEdit, onView, 
                                 {q.cancelled && (
                                   <button type="button" className="link-btn" onClick={(e) => handleRestore(q.id, e)}>Restore</button>
                                 )}
-                                <button type="button" className="link-btn" style={{ color: 'var(--danger, #EB5757)' }} onClick={(e) => handleDelete(q.id, e)}>Delete</button>
+                                <button type="button" className="link-btn" style={{ color: 'var(--danger, #E11D48)' }} onClick={(e) => handleDelete(q.id, e)}>Delete</button>
                               </>
                             )}
                           </div>

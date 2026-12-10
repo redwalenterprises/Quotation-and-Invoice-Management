@@ -108,7 +108,7 @@ export async function generateSalesReportPDF({ invoices, fromDate, toDate, busin
   doc.text(`${dmy(fromDate)} to ${dmy(toDate)}`, pageW / 2, 20.5, { align: 'center' });
   doc.setTextColor(0);
 
-  const BLUE = [45, 156, 219];
+  const BLUE = [124, 58, 237];
   const headStyles = { fillColor: BLUE, textColor: 255, fontStyle: 'bold' };
 
   if (!detailed) {

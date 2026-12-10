@@ -55,12 +55,19 @@ function getMonthRange(type) {
   return { from: toYMD(from), to: toYMD(to) };
 }
 
+function shiftDays(ymd, n) {
+  const d = new Date(ymd + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return toYMD(d);
+}
+
 export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = false }) {
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [openMenuId, setOpenMenuId] = useState(null);
   const [showSearch, setShowSearch] = useState(false);
   const [search, setSearch] = useState('');
+  const [paymentTab, setPaymentTab] = useState('All');
   const [filters, setFilters] = useState({});
   const [activeFilterPopup, setActiveFilterPopup] = useState(null);
   const [dateRangeType, setDateRangeType] = useState('This Month');
@@ -129,15 +136,40 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
   const paid = activeInvoices.reduce((sum, i) => sum + Number(i.paidAmount || 0), 0);
   const due = total - paid;
 
+  const paidInvoicesCount = activeInvoices.filter(i => i.paymentStatus === 'Paid').length;
+  const dueInvoicesCount = activeInvoices.filter(i => i.paymentStatus !== 'Paid').length;
+
+  const collectedPct = total > 0 ? (paid / total) * 100 : 0;
+  const duePct = total > 0 ? (due / total) * 100 : 0;
+
+  let salesGrowth = null;
+  if (fromDate && toDate) {
+    const days = Math.round((new Date(toDate + 'T00:00:00') - new Date(fromDate + 'T00:00:00')) / 86400000) + 1;
+    const prevTo = shiftDays(fromDate, -1);
+    const prevFrom = shiftDays(fromDate, -days);
+    const sumIn = (a, b) => invoices
+      .filter(inv => !inv.cancelled && inv.date >= a && inv.date <= b)
+      .reduce((sum, inv) => sum + Number(inv.total || 0), 0);
+    const cur = sumIn(fromDate, toDate);
+    const prev = sumIn(prevFrom, prevTo);
+    if (prev > 0) salesGrowth = ((cur - prev) / prev) * 100;
+  }
+
+  const visibleInvoices = activeInvoices.filter(inv => {
+    if (paymentTab === 'All') return true;
+    if (paymentTab === 'Paid') return inv.paymentStatus === 'Paid';
+    return inv.paymentStatus !== 'Paid';
+  });
+
   function handleExportCSV() {
-    if (activeInvoices.length === 0) {
+    if (visibleInvoices.length === 0) {
       alert('Is range me koi sale nahi hai.');
       return;
     }
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const header = ['Date', 'Invoice No', 'Party Name', 'Phone', 'Payment Type', 'Amount', 'Received', 'Balance', 'Status'];
-    const rows = activeInvoices.map(inv => {
-      const total = Number(inv.total || 0);
+    const rows = visibleInvoices.map(inv => {
+      const invTotal = Number(inv.total || 0);
       const received = Number(inv.paidAmount || 0);
       return [
         inv.date?.split('-').reverse().join('/'),
@@ -145,9 +177,9 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
         inv.partyName,
         inv.partyPhone,
         inv.paymentType || 'Cash',
-        total,
+        invTotal,
         received,
-        total - received,
+        invTotal - received,
         inv.paymentStatus,
       ];
     });
@@ -231,8 +263,8 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
           <svg
             onClick={(e) => { e.stopPropagation(); setActiveFilterPopup(isPopupOpen ? null : key); }}
             width="12" height="12" viewBox="0 0 24 24"
-            fill={isActive ? '#2563eb' : 'none'}
-            stroke={isActive ? '#2563eb' : 'currentColor'}
+            fill={isActive ? '#7C3AED' : 'none'}
+            stroke={isActive ? '#7C3AED' : 'currentColor'}
             strokeWidth="2" style={{ cursor: 'pointer' }}
           >
             <polygon points="4 4 20 4 14 12 14 19 10 21 10 12 4 4" />
@@ -285,14 +317,26 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
 
   return (
     <div className="page">
+      <nav className="breadcrumb" aria-label="Breadcrumb">
+        <span>BizManager</span>
+        <span>›</span>
+        <span className="breadcrumb-current">Sales &amp; Invoices</span>
+      </nav>
+
       <div className="page-header sales-page-header">
         <h2>Sales</h2>
-        {!readOnly && (
-          <button type="button" className="btn btn-primary" onClick={onCreateNew}>+ Add Sale</button>
-        )}
+        <div className="header-actions">
+          <button type="button" className="btn btn-export" onClick={handleExportCSV}>
+            Export
+          </button>
+          {!readOnly && (
+            <button type="button" className="btn btn-primary" onClick={onCreateNew}>+ Add Sale</button>
+          )}
+        </div>
       </div>
 
       <div className="filter-bar">
+        <span className="filter-label">Filter by:</span>
         <select
           className="pill-select"
           value={dateRangeType}
@@ -304,6 +348,7 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
           <option>This Year</option>
           <option>Custom</option>
         </select>
+
         <DateRangePicker
           from={fromDate}
           to={toDate}
@@ -313,14 +358,67 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
             setDateRangeType('Custom');
           }}
         />
+
+        <div className="seg-tabs" role="tablist" aria-label="Filter by payment status">
+          {[
+            { key: 'All', label: 'All', count: activeInvoices.length },
+            { key: 'Paid', label: 'Paid', count: paidInvoicesCount },
+            { key: 'Due', label: 'Due / Partial', count: dueInvoicesCount },
+          ].map(t => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={paymentTab === t.key}
+              className={`seg-tab ${paymentTab === t.key ? 'active' : ''}`}
+              onClick={() => setPaymentTab(t.key)}
+            >
+              {t.label} ({t.count})
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="stat-card">
-        <p className="stat-label">Total sales</p>
-        <p className="stat-value">{formatCurrency(total)}</p>
-        <p className="stat-sub">
-          Received: {formatCurrency(paid)} &nbsp;|&nbsp; Due: {formatCurrency(due)}
-        </p>
+      <div className="dashboard-stats-row estimate-stats">
+        <div className="stat-card">
+          <div className="est-card-top">
+            <span className="est-label">Total Sales</span>
+            <span className={`est-growth ${salesGrowth === null ? 'neutral' : salesGrowth >= 0 ? 'up' : 'down'}`}>
+              {salesGrowth === null ? '—' : `${salesGrowth >= 0 ? '↗' : '↘'} ${Math.abs(salesGrowth).toFixed(0)}%`}
+            </span>
+          </div>
+          <p className="est-value">{formatCurrency(total)}</p>
+          <div className="est-foot">
+            <span className="est-muted">vs previous period</span>
+            <span className="est-count">{activeInvoices.length} Invoices</span>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="est-card-top">
+            <span className="est-label">Received</span>
+            <span className="est-icon green">✓</span>
+          </div>
+          <p className="est-value">{formatCurrency(paid)}</p>
+          <div className="est-foot">
+            <span className="est-rate green">{collectedPct.toFixed(1)}% Collected</span>
+            <span className="est-muted">{paidInvoicesCount} Paid</span>
+          </div>
+          <div className="est-bar"><div className="est-bar-fill green" style={{ width: `${collectedPct}%` }} /></div>
+        </div>
+
+        <div className="stat-card">
+          <div className="est-card-top">
+            <span className="est-label">Pending Due</span>
+            <span className="est-icon amber">◔</span>
+          </div>
+          <p className="est-value">{formatCurrency(due)}</p>
+          <div className="est-foot">
+            <span className="est-rate amber">{duePct.toFixed(1)}% Due</span>
+            <span className="est-muted">{dueInvoicesCount} Pending</span>
+          </div>
+          <div className="est-bar"><div className="est-bar-fill amber" style={{ width: `${duePct}%` }} /></div>
+        </div>
       </div>
 
       <div className="card table-card-plain">
@@ -344,13 +442,13 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
           />
         )}
 
-        {filteredInvoices.length === 0 ? (
+        {visibleInvoices.length === 0 ? (
           <div className="empty-state">No sales yet. Create your first sale or convert a quotation.</div>
         ) : (
           <>
             {/* Phone View: Clean Mobile Cards */}
             <div className="mobile-cards-wrapper" style={{ gap: '10px' }}>
-              {filteredInvoices.map(inv => {
+              {visibleInvoices.map(inv => {
                 const balance = Number(inv.total || 0) - Number(inv.paidAmount || 0);
                 return (
                   <div
@@ -448,7 +546,7 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
                             <button
                               type="button"
                               className="link-btn"
-                              style={{ color: 'var(--danger, #EB5757)' }}
+                              style={{ color: 'var(--danger, #E11D48)' }}
                               onClick={(e) => handleDelete(inv.id, e)}
                             >
                               Delete
@@ -475,7 +573,7 @@ export default function InvoiceList({ onCreateNew, onView, onEdit, readOnly = fa
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredInvoices.map(inv => {
+                  {visibleInvoices.map(inv => {
                     const balance = Number(inv.total || 0) - Number(inv.paidAmount || 0);
                     return (
                       <tr key={inv.id} onClick={() => (readOnly || inv.cancelled ? onView?.(inv.id) : onEdit?.(inv.id))} style={{ cursor: 'pointer', ...(inv.cancelled ? { color: '#9ca3af' } : {}) }}>

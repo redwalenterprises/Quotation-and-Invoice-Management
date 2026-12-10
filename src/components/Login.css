@@ -3,14 +3,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #F7F8FA;
+  background: #FAF9FE;
   padding: 16px;
   box-sizing: border-box;
 }
 
 .login-card {
   background: #FFFFFF;
-  border: 1px solid #E5E7EB;
+  border: 1px solid #E9E5F5;
   border-radius: 12px;
   padding: 36px 32px;
   width: 100%;
@@ -23,7 +23,7 @@
   font-size: 20px;
   font-weight: 700;
   margin: 0 0 4px;
-  color: #1A1A1A;
+  color: #1E1B4B;
 }
 
 .login-subtitle {
@@ -48,7 +48,7 @@
   width: 100%;
   padding: 11px 12px;
   font-size: 14px;
-  border: 1px solid #E5E7EB;
+  border: 1px solid #E9E5F5;
   border-radius: 6px;
   outline: none;
   min-height: 44px;
@@ -56,11 +56,11 @@
 }
 
 .login-input:focus {
-  border-color: #2D9CDB;
+  border-color: var(--accent);
 }
 
 .login-error {
-  color: #EB5757;
+  color: #E11D48;
   font-size: 13px;
   margin: 0 0 12px;
 }
@@ -70,7 +70,7 @@
   padding: 12px 18px;
   font-size: 14px;
   font-weight: 600;
-  background: #2D9CDB;
+  background: var(--accent);
   color: #FFFFFF;
   border: none;
   border-radius: 6px;

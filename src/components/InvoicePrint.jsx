@@ -175,7 +175,6 @@ export default function InvoicePrint({ invoice, onBack, mode = 'invoice' }) {
               <tr>
                 <th>#</th>
                 <th>Item Description</th>
-                <th>HSN/SAC</th>
                 <th className="text-right">Qty</th>
                 <th className="text-right">Rate</th>
                 <th className="text-right">Discount</th>
@@ -190,7 +189,6 @@ export default function InvoicePrint({ invoice, onBack, mode = 'invoice' }) {
                   <tr key={i}>
                     <td>{i + 1}</td>
                     <td className="item-name">{row.item}</td>
-                    <td>{row.hsn || '-'}</td>
                     <td className="text-right">{row.qty}</td>
                     <td className="text-right">{formatCurrency(row.price)}</td>
                     <td className="text-right">{formatCurrency(c.discountAmount)}</td>
@@ -204,7 +202,7 @@ export default function InvoicePrint({ invoice, onBack, mode = 'invoice' }) {
             </tbody>
             <tfoot>
               <tr className="invoice-total-row">
-                <td colSpan={3} className="text-right"><strong>Total Qty:</strong></td>
+                <td colSpan={2} className="text-right"><strong>Total Qty:</strong></td>
                 <td className="text-right"><strong>{totals.qtyTotal}</strong></td>
                 <td></td>
                 <td className="text-right">{formatCurrency(totals.discount)}</td>

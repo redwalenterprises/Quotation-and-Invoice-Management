@@ -63,11 +63,14 @@
 .invoice-logo-wrap {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
-.invoice-logo {
-  max-height: 60px;
+.invoice-logo-wrap .invoice-logo {
+  height: 56px;
   width: auto;
+  max-width: none;
+  border-radius: 0;
   object-fit: contain;
 }
 
@@ -144,10 +147,13 @@
 }
 
 .invoice-table th {
-  background-color: #f9fafb;
-  color: #374151;
+  background-color: #8B7FD6;
+  color: #ffffff;
   font-weight: 600;
   text-align: left;
+  border-bottom: none;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 .item-name {
@@ -360,8 +366,8 @@
     font-size: 1.25rem;
   }
 
-  .invoice-logo {
-    max-height: 48px;
+  .invoice-logo-wrap .invoice-logo {
+    height: 44px;
   }
 
   .invoice-title-bar {
