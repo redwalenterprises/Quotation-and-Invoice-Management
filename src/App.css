@@ -2020,3 +2020,21 @@ input:focus, select:focus, textarea:focus { border-color: var(--rv-primary); box
   .est-foot { flex-wrap: wrap; }
 }
 /* ===== ESTIMATE PAGE REDESIGN (end) ===== */
+
+/* Table cell ke andar input par alag box nahi, seedha cell mein type karo */
+.spreadsheet-grid-table input:focus,
+.spreadsheet-grid-table select:focus,
+.spreadsheet-grid-table input:hover:not(:focus),
+.spreadsheet-grid-table select:hover:not(:focus) {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  border-radius: 0;
+  padding-left: 0;
+  outline: none;
+}
+
+/* Optional: click karne par poora cell halka highlight ho (Excel jaisa) */
+.spreadsheet-grid-table td:focus-within {
+  background: #F5F3FF;
+}

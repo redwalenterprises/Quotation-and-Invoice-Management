@@ -51,6 +51,16 @@ export default function InvoicePrint({ invoice, onBack, mode = 'invoice' }) {
       scale: 2,
       backgroundColor: '#ffffff',
       useCORS: true,
+      windowWidth: 1024,   // desktop layout force, mobile media query lagegi hi nahi
+      onclone: (doc) => {
+        const sheet = doc.querySelector('.invoice-sheet');
+        if (sheet) {
+          sheet.style.width = '800px';
+          sheet.style.maxWidth = '800px';
+          sheet.style.boxShadow = 'none';
+          sheet.style.borderRadius = '0';
+        }
+      },
     });
 
     const pdf = new jsPDF('p', 'mm', 'a4');

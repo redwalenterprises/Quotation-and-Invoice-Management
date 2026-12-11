@@ -3,13 +3,14 @@ import { Store } from '../utils/storage';
 import { rowCalc } from '../utils/calculations';
 
 const UNITS = ['NONE', 'PCS', 'KG', 'BOX', 'LTR', 'MTR'];
-const TAX_RATES = ['NONE', 'GST@12%', 'GST@18%'];
+const DEFAULT_TAX = 'GST@18%';
+const TAX_RATES = ['NONE', DEFAULT_TAX];
 
 function emptyRow() {
   return {
     item: '', itemDescription: '', qty: '', unit: 'NONE', price: '',
     discountPercent: '', discountAmount: '',
-    taxRate: 'NONE',
+    taxRate: DEFAULT_TAX,
   };
 }
 
@@ -56,7 +57,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
   const [mRate, setMRate] = useState('');
   const [mDiscountPercent, setMDiscountPercent] = useState('');
   const [mDiscountAmount, setMDiscountAmount] = useState('');
-  const [mTaxRate, setMTaxRate] = useState('NONE');
+  const [mTaxRate, setMTaxRate] = useState(DEFAULT_TAX);
   const [mUnit, setMUnit] = useState('PCS');
 
   const isEditing = Boolean(editingId);
@@ -182,7 +183,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
           ...next[index],
           price: match.price,
           unit: match.unit,
-          taxRate: TAX_RATES.includes(match.taxRate) ? match.taxRate : 'NONE',
+          taxRate: TAX_RATES.includes(match.taxRate) ? match.taxRate : DEFAULT_TAX,
           hsn: match.hsn,
         };
       }
@@ -191,6 +192,17 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
   }
 
   function addRow() { setRows([...rows, emptyRow()]); }
+  function handleItemEnter(e, i) {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  if (!e.currentTarget.value.trim()) return;      // khaali item par kuch nahi hoga
+  if (i === rows.length - 1) {
+    setRows(prev => [...prev, emptyRow()]);       // last row hai tabhi naya row
+  }
+  setTimeout(() => {
+    document.querySelector(`[data-row-item="${i + 1}"]`)?.focus();
+  }, 30);
+}
   function removeRow(index) { setRows(rows.filter((_, i) => i !== index)); }
 
   const totals = rows.reduce(
@@ -278,7 +290,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
     if (match) {
       setMRate(match.price || '');
       setMUnit(match.unit || 'PCS');
-      setMTaxRate(TAX_RATES.includes(match.taxRate) ? match.taxRate : 'NONE');
+      setMTaxRate(TAX_RATES.includes(match.taxRate) ? match.taxRate : DEFAULT_TAX);
     }
   }
 
@@ -306,7 +318,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
     }
 
     setMItemName(''); setMItemDescription(''); setMQty(''); setMRate('');
-    setMDiscountPercent(''); setMDiscountAmount(''); setMTaxRate('NONE'); setMUnit('PCS');
+    setMDiscountPercent(''); setMDiscountAmount(''); setMTaxRate(DEFAULT_TAX); setMUnit('PCS');
 
     if (!isNew) setShowMobileAddItem(false);
   }
@@ -543,6 +555,8 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
                         list="saved-items-list"
                         placeholder="Item name"
                         value={row.item}
+                        data-row-item={i}
+                        onKeyDown={e => handleItemEnter(e, i)}
                         onChange={e => updateRow(i, 'item', e.target.value)}
                         style={{ fontWeight: 600 }}
                       />
@@ -596,7 +610,7 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
                     </td>
                     <td>
                       <select value={row.taxRate} onChange={e => updateRow(i, 'taxRate', e.target.value)}>
-                        {TAX_RATES.map(t => <option key={t} value={t}>{t}</option>)}
+                        {[...new Set([...TAX_RATES, row.taxRate])].map(t => <option key={t} value={t}>{t}</option>)}
                       </select>
                     </td>
                     <td className="col-right" style={{ fontWeight: 700 }}>
