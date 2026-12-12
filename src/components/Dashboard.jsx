@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Store } from '../utils/storage';
 import BackupRestore from './BackupRestore';
+import SalesLineChart from './SalesLineChart';
 
 function formatCurrency(n) {
   return `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
@@ -8,80 +9,6 @@ function formatCurrency(n) {
 
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
-function SalesLineChart({ points, labelPrefix }) {
-  const width = 900;
-  const height = 260;
-  const padding = { top: 20, right: 20, bottom: 30, left: 50 };
-  const [hoverIdx, setHoverIdx] = useState(null);
-
-  const maxVal = Math.max(1, ...points.map(p => p.value));
-  const innerW = width - padding.left - padding.right;
-  const innerH = height - padding.top - padding.bottom;
-  const stepX = points.length > 1 ? innerW / (points.length - 1) : 0;
-
-  const coords = points.map((p, i) => ({
-    x: padding.left + i * stepX,
-    y: padding.top + innerH - (p.value / maxVal) * innerH,
-    ...p,
-  }));
-
-  const pathD = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' ');
-  const areaD = `${pathD} L ${coords[coords.length - 1]?.x || 0} ${padding.top + innerH} L ${coords[0]?.x || 0} ${padding.top + innerH} Z`;
-
-  const yTicks = 5;
-  const activePoint = hoverIdx !== null ? coords[hoverIdx] : coords[coords.length - 1];
-
-  return (
-    <div style={{ width: '100%', overflowX: 'auto' }}>
-      <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: 'auto', minWidth: 500 }}>
-        {Array.from({ length: yTicks + 1 }).map((_, i) => {
-          const y = padding.top + (innerH / yTicks) * i;
-          return (
-            <line key={i} x1={padding.left} x2={width - padding.right} y1={y} y2={y}
-              stroke="var(--border)" strokeWidth="1" />
-          );
-        })}
-        {coords.length > 0 && (
-          <>
-            <path d={areaD} fill="var(--primary, #3b82f6)" opacity="0.08" />
-            <path d={pathD} fill="none" stroke="var(--primary, #3b82f6)" strokeWidth="2.5" />
-          </>
-        )}
-        {coords.map((c, i) => (
-          <rect key={i}
-            x={padding.left + i * stepX - stepX / 2}
-            y={padding.top}
-            width={stepX || innerW}
-            height={innerH}
-            fill="transparent"
-            onMouseEnter={() => setHoverIdx(i)}
-            onMouseLeave={() => setHoverIdx(null)}
-          />
-        ))}
-        {activePoint && (
-          <>
-            <circle cx={activePoint.x} cy={activePoint.y} r="4" fill="var(--primary, #3b82f6)" />
-            <line x1={activePoint.x} x2={activePoint.x} y1={padding.top} y2={padding.top + innerH}
-              stroke="var(--primary, #3b82f6)" strokeWidth="1" strokeDasharray="3 3" opacity="0.5" />
-          </>
-        )}
-        {coords.filter((_, i) => i % Math.ceil(coords.length / 8 || 1) === 0).map((c, i) => (
-          <text key={i} x={c.x} y={height - 6} fontSize="10" fill="var(--text-muted, #888)" textAnchor="middle">
-            {c.label}
-          </text>
-        ))}
-        {activePoint && (
-          <g transform={`translate(${Math.min(Math.max(activePoint.x - 45, 0), width - 100)}, ${Math.max(activePoint.y - 34, 4)})`}>
-            <rect width="95" height="26" rx="6" fill="var(--success, #16a34a)" />
-            <text x="47" y="17" fontSize="11" fill="#fff" textAnchor="middle" fontWeight="600">
-              {activePoint.label}: {labelPrefix}{Number(activePoint.value).toLocaleString('en-IN')}
-            </text>
-          </g>
-        )}
-      </svg>
-    </div>
-  );
-}
 
 export default function Dashboard({ readOnly = false }) {
   const [showBackup, setShowBackup] = useState(false);
@@ -229,8 +156,9 @@ export default function Dashboard({ readOnly = false }) {
         sortKey = d.getTime();
       }
 
-      if (!buckets.has(key)) buckets.set(key, { label, value: 0, sortKey });
+      if (!buckets.has(key)) buckets.set(key, { label, value: 0, received: 0, sortKey });
       buckets.get(key).value += Number(inv.total || 0);
+      buckets.get(key).received += Number(inv.paidAmount || 0);
     });
 
     if (groupByMonth) {
@@ -241,6 +169,7 @@ export default function Dashboard({ readOnly = false }) {
           buckets.set(key, {
             label: `${MONTH_NAMES[cursor.getMonth()].slice(0, 3)} ${cursor.getFullYear()}`,
             value: 0,
+            received: 0,
             sortKey: cursor.getFullYear() * 12 + cursor.getMonth(),
           });
         }
@@ -254,6 +183,7 @@ export default function Dashboard({ readOnly = false }) {
           buckets.set(key, {
             label: `${cursor.getDate()} ${MONTH_NAMES[cursor.getMonth()].slice(0, 3)}`,
             value: 0,
+            received: 0,
             sortKey: cursor.getTime(),
           });
         }
