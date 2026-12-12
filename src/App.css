@@ -2038,3 +2038,21 @@ input:focus, select:focus, textarea:focus { border-color: var(--rv-primary); box
 .spreadsheet-grid-table td:focus-within {
   background: #F5F3FF;
 }
+
+
+/* Number inputs ke up/down arrows hatao (sab jagah) */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button,
+.spreadsheet-grid-table input[type="number"]::-webkit-outer-spin-button,
+.spreadsheet-grid-table input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  display: none !important;
+  margin: 0 !important;
+}
+
+input[type="number"],
+.spreadsheet-grid-table input[type="number"] {
+  -moz-appearance: textfield !important;
+  appearance: textfield !important;
+}

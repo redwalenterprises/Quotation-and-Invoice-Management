@@ -18,7 +18,6 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
   // === Async Data States ===
   const [savedItems, setSavedItems] = useState([]);
   const [partySuggestions, setPartySuggestions] = useState([]);
-  const [itemSuggestions, setItemSuggestions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -87,17 +86,6 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
           if (name && !pSeen.has(name.toLowerCase())) pSeen.set(name.toLowerCase(), name);
         });
         setPartySuggestions([...pSeen.values()].sort((a, b) => a.localeCompare(b)));
-
-        const seen = new Map();
-        [
-          ...(items || []).map(i => i.name),
-          ...(invoices || []).flatMap(inv => (inv.items || []).map(r => r.item)),
-          ...(quotations || []).flatMap(q => (q.items || []).map(r => r.item)),
-        ].forEach(n => {
-          const name = String(n || '').trim();
-          if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name);
-        });
-        setItemSuggestions([...seen.values()].sort((a, b) => a.localeCompare(b)));
 
         if (editingId) {
           const existing = mode === 'invoice'
@@ -416,7 +404,11 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
           <button type="button" className="btn-primary-half red-btn" onClick={() => handleMobileSaveItem(false)}>Save</button>
         </div>
         <datalist id="saved-items-list">
-          {itemSuggestions.map(n => <option key={n} value={n} />)}
+          {[...savedItems]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map(i => (
+              <option key={i.id} value={i.name} label={i.price ? `₹${i.price}` : ''} />
+            ))}
         </datalist>
       </div>
     );
@@ -794,7 +786,11 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
         </datalist>
 
         <datalist id="saved-items-list">
-          {itemSuggestions.map(n => <option key={n} value={n} />)}
+          {[...savedItems]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map(i => (
+              <option key={i.id} value={i.name} label={i.price ? `₹${i.price}` : ''} />
+            ))}
         </datalist>
       </div>
     </div>

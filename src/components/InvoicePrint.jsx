@@ -93,8 +93,6 @@ export default function InvoicePrint({ invoice, onBack, mode = 'invoice' }) {
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: `${docLabel} ${no}`,
-          text: `${docLabel} ${no} - ${invoice.partyName} - ${formatCurrency(invoice.total)}`,
         });
       } else {
         // Desktop fallback: PDF download
