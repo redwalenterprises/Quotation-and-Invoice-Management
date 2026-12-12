@@ -2056,3 +2056,18 @@ input[type="number"],
   -moz-appearance: textfield !important;
   appearance: textfield !important;
 }
+
+.desktop-table-wrapper { overflow: visible; }
+
+.item-suggest-box {
+  position: absolute; left: 0; right: 0; top: 100%; z-index: 50;
+  background: #fff; border: 1px solid #ddd6fe; border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  max-height: 320px; overflow-y: auto;
+}
+.item-suggest-row {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 9px 14px; font-size: 14px; cursor: pointer;
+}
+.item-suggest-row:hover, .item-suggest-row.active { background: #F5F3FF; }
+.item-suggest-row span:last-child { color: #6b7280; white-space: nowrap; }

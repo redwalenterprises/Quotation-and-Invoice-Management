@@ -58,6 +58,9 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
   const [mDiscountAmount, setMDiscountAmount] = useState('');
   const [mTaxRate, setMTaxRate] = useState(DEFAULT_TAX);
   const [mUnit, setMUnit] = useState('PCS');
+  const [openRow, setOpenRow] = useState(null);
+  const [hiIdx, setHiIdx] = useState(-1);
+  const [mOpen, setMOpen] = useState(false);
 
   const isEditing = Boolean(editingId);
   const entityLabel = mode === 'invoice' ? 'Sale' : 'Estimate';
@@ -180,17 +183,49 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
   }
 
   function addRow() { setRows([...rows, emptyRow()]); }
-  function handleItemEnter(e, i) {
-  if (e.key !== 'Enter') return;
-  e.preventDefault();
-  if (!e.currentTarget.value.trim()) return;      // khaali item par kuch nahi hoga
-  if (i === rows.length - 1) {
-    setRows(prev => [...prev, emptyRow()]);       // last row hai tabhi naya row
+  function getMatches(q) {
+    const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const first = words[0];
+    return savedItems
+      .filter(i => words.every(w => i.name.toLowerCase().includes(w)))
+      .sort((a, b) => {
+        const as = a.name.toLowerCase().startsWith(first) ? 0 : 1;
+        const bs = b.name.toLowerCase().startsWith(first) ? 0 : 1;
+        return as - bs || a.name.localeCompare(b.name);
+      })
+      .slice(0, 8);
   }
-  setTimeout(() => {
-    document.querySelector(`[data-row-item="${i + 1}"]`)?.focus();
-  }, 30);
-}
+
+  function goNextRow(i) {
+    if (i === rows.length - 1) setRows(prev => [...prev, emptyRow()]);
+    setTimeout(() => {
+      document.querySelector(`[data-row-item="${i + 1}"]`)?.focus();
+    }, 30);
+  }
+
+  function handleItemKeyDown(e, i) {
+    const matches = openRow === i ? getMatches(rows[i].item) : [];
+    if (matches.length) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setHiIdx(h => Math.min(h + 1, matches.length - 1)); return; }
+      if (e.key === 'ArrowUp')   { e.preventDefault(); setHiIdx(h => Math.max(h - 1, -1)); return; }
+      if (e.key === 'Escape')    { setOpenRow(null); return; }
+      if (e.key === 'Enter' && hiIdx >= 0) {
+        e.preventDefault();
+        updateRowFields(i, { item: matches[hiIdx].name });
+        setOpenRow(null); setHiIdx(-1);
+        goNextRow(i);
+        return;
+      }
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!e.currentTarget.value.trim()) return;
+      setOpenRow(null);
+      goNextRow(i);
+    }
+  }
+
   function removeRow(index) { setRows(rows.filter((_, i) => i !== index)); }
 
   const totals = rows.reduce(
@@ -332,11 +367,32 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
         <div className="mobile-body">
           <div className="floating-input-group">
             <input
-              type="text" placeholder=" " list="saved-items-list" autoFocus
-              value={mItemName} onChange={e => handleMobileItemChange(e.target.value)}
+              type="text" placeholder=" " autoFocus autoComplete="off"
+              value={mItemName}
+              onChange={e => { handleMobileItemChange(e.target.value); setMOpen(true); }}
+              onBlur={() => setTimeout(() => setMOpen(false), 150)}
+              onKeyDown={e => {
+                if (e.key === 'Enter') { e.preventDefault(); setMOpen(false); handleMobileSaveItem(true); }
+              }}
             />
             <label>Item Name</label>
+            {mOpen && getMatches(mItemName).length > 0 && (
+              <div className="item-suggest-box" style={{ position: 'static', marginTop: 4 }}>
+                {getMatches(mItemName).map(m => (
+                  <div
+                    key={m.id}
+                    className="item-suggest-row"
+                    onMouseDown={e => e.preventDefault()}
+                    onClick={() => { handleMobileItemChange(m.name); setMOpen(false); }}
+                  >
+                    <span>{m.name}</span>
+                    <span>₹{m.price}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
+
 
           <div className="floating-input-group">
             <input
@@ -403,13 +459,6 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
           <button type="button" className="btn-secondary-half" onClick={() => handleMobileSaveItem(true)}>Save & New</button>
           <button type="button" className="btn-primary-half red-btn" onClick={() => handleMobileSaveItem(false)}>Save</button>
         </div>
-        <datalist id="saved-items-list">
-          {[...savedItems]
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .map(i => (
-              <option key={i.id} value={i.name} label={i.price ? `₹${i.price}` : ''} />
-            ))}
-        </datalist>
       </div>
     );
   }
@@ -541,17 +590,33 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
                 return (
                   <tr key={i}>
                     <td className="col-center" style={{ color: '#888' }}>{i + 1}</td>
-                    <td>
+                    <td style={{ position: 'relative' }}>
                       <input
                         type="text"
-                        list="saved-items-list"
                         placeholder="Item name"
+                        autoComplete="off"
                         value={row.item}
                         data-row-item={i}
-                        onKeyDown={e => handleItemEnter(e, i)}
-                        onChange={e => updateRow(i, 'item', e.target.value)}
+                        onKeyDown={e => handleItemKeyDown(e, i)}
+                        onBlur={() => setTimeout(() => setOpenRow(cur => (cur === i ? null : cur)), 150)}
+                        onChange={e => { updateRow(i, 'item', e.target.value); setOpenRow(i); setHiIdx(-1); }}
                         style={{ fontWeight: 600 }}
                       />
+                      {openRow === i && getMatches(row.item).length > 0 && (
+                        <div className="item-suggest-box">
+                          {getMatches(row.item).map((m, k) => (
+                            <div
+                              key={m.id}
+                              className={`item-suggest-row${k === hiIdx ? ' active' : ''}`}
+                              onMouseDown={e => e.preventDefault()}
+                              onClick={() => { updateRowFields(i, { item: m.name }); setOpenRow(null); }}
+                            >
+                              <span>{m.name}</span>
+                              <span>₹{m.price}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </td>
                     <td>
                       <input
@@ -783,14 +848,6 @@ export default function QuotationForm({ onSaved, onCancel, mode = 'quotation', e
 
         <datalist id="saved-items-party-list">
           {partySuggestions.map(n => <option key={n} value={n} />)}
-        </datalist>
-
-        <datalist id="saved-items-list">
-          {[...savedItems]
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .map(i => (
-              <option key={i.id} value={i.name} label={i.price ? `₹${i.price}` : ''} />
-            ))}
         </datalist>
       </div>
     </div>
